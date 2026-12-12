@@ -283,3 +283,26 @@ class FoodTests(TestCase):
         self.assertEqual(review.icon, "fish")
         self.client.post(f"/edit/{review.pk}/", {**payload, "icon": ""})
         self.assertFalse(Rating.objects.get().icon)
+
+    @override_settings(
+        ALLOWED_HOSTS=["food.example.org", "localhost"],
+        SECURE_SSL_REDIRECT=True,
+        SECURE_SSL_HOST="food.example.org",
+        TLS_PROXY_IPS=("192.0.2.10",),
+        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+    )
+    def test_tls_tunnel_scheme(self):
+        self.client.logout()
+        edge = {
+            "REMOTE_ADDR": "192.0.2.10",
+            "HTTP_HOST": "food.example.org",
+            "HTTP_X_FORWARDED_PROTO": "http",
+        }
+        self.assertEqual(self.client.get("/login/", **edge).status_code, 200)
+        for modified in [
+            {"REMOTE_ADDR": "192.0.2.11", "HTTP_X_FORWARDED_PROTO": "https"},
+            {"HTTP_HOST": "localhost"},
+        ]:
+            response = self.client.get("/login/", **{**edge, **modified})
+            self.assertEqual(response.status_code, 301)
+            self.assertEqual(response.url, "https://food.example.org/login/")

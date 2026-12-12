@@ -108,3 +108,5 @@ DEBUG=1 python manage.py runserver
 ## 发布镜像
 
 GitHub Actions 使用仓库变量 DOCKERHUB_USERNAME 和 Actions 密钥 DOCKERHUB_TOKEN。推送 main 时先构建并运行测试，再为 linux/amd64 和 linux/arm64 发布 food-rating:latest 与 food-rating:sha-完整提交号。拉取请求仅运行测试。发布镜像不包含部署配置、数据库或用户上传的照片。生产部署建议锁定提交标签，升级前备份。
+
+若 HTTPS 入口强制所有客户端使用 TLS，但最后一跳隧道覆盖了转发协议，可在 HTTPS=1 时配置 PUBLIC_HOST 为对外主机名、TLS_PROXY_IPS 为直接连接应用的受信代理 IP（逗号分隔，不带空格）。仅当来源和 Host 均匹配才按 HTTPS 处理，其他请求将重定向到对外域名。此模式需将容器健康检查的来源 127.0.0.1 加入列表，并使用对外主机名进行检查。普通反向代理无需配置这两个选项。

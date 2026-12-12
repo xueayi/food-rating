@@ -18,7 +18,10 @@ LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = LOGIN_URL
 SESSION_COOKIE_AGE = 30 * 86400
+TLS_PROXY_IPS = ()
 if os.getenv("HTTPS") == "1":
+    SECURE_SSL_HOST = os.getenv("PUBLIC_HOST")
+    TLS_PROXY_IPS = tuple(filter(None, os.getenv("TLS_PROXY_IPS", "").split(",")))
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 3600
@@ -34,6 +37,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "ratings.middleware.TunnelScheme",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "ratings.middleware.PrivatePages",
