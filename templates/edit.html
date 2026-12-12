@@ -42,8 +42,7 @@
       {% for p in current.photos.all %}<div data-id="{{ p.pk }}"></div>{% endfor %}
     </div>
     <div id="photo-actions" class="flex gap-3 mt-3">
-      <label class="choice"><svg class="icon"><use href="#camera"/></svg>拍照<input type="file" accept="image/*" capture="environment" aria-label="拍照" class="sr-only"></label>
-      <label class="choice"><svg class="icon"><use href="#plus"/></svg>从相册选择<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="从相册选择" multiple class="sr-only"></label>
+      <label class="choice"><svg class="icon"><use href="#camera"/></svg>添加图片<input type="file" accept="image/*" aria-label="添加图片" multiple class="sr-only"></label>
     </div>
     <p id="upload-hint" role="status" class="muted"></p>
   </div>

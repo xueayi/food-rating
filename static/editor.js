@@ -3,7 +3,7 @@ const $ = selector => editor.querySelector(selector);
 const {restaurant, dish, score, vote, comment, current} = editor.elements;
 const slider = $('#slider');
 const submit = $('.primary');
-const pickers = editor.querySelectorAll('input[type=file]');
+const picker = $('input[type=file]');
 const preview = $('#previews');
 const error = $('#error');
 let images = [...preview.querySelectorAll('[data-id]')].map(el => ({id: Number(el.dataset.id)}));
@@ -110,13 +110,13 @@ async function resize(file) {
   finally {bmp?.close();}
 }
 
-for (const picker of pickers) picker.onchange = async () => {
+picker.onchange = async () => {
   const files = [...picker.files];
   picker.value = '';
   if (images.length + files.length > 3) {error.textContent = '每条评价最多放 3 张图片。'; return;}
   error.textContent = ''; busy = true; update();
   const target = selected;
-  pickers.forEach(input => input.disabled = true);
+  picker.disabled = true;
   $('#upload-hint').textContent = '正在压缩图片…';
   try {
     for (const file of files) {
@@ -127,7 +127,7 @@ for (const picker of pickers) picker.onchange = async () => {
       renderPhotos();
     }
   } finally {
-    pickers.forEach(input => input.disabled = false); busy = false; update();
+    picker.disabled = false; busy = false; update();
     $('#upload-hint').textContent = '';
   }
 };

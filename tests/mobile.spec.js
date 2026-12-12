@@ -41,7 +41,9 @@ test('手机评价、切换打分人、改分和图片', async({page}) => {
   await page.click('[data-vote=up]');
   await page.fill('textarea','好吃');
   const image=await page.screenshot({type:'png'});
-  await expect(page.locator('[capture=environment]')).toHaveCount(1);
+  await expect(page.locator('input[type=file]')).toHaveCount(1);
+  await expect(page.locator('input[capture]')).toHaveCount(0);
+  await expect(page.getByLabel('添加图片')).toHaveAttribute('accept','image/*');
   await page.locator('label[title="鱼"]').click();
   await page.setInputFiles('input[multiple]',{name:'pic.png',mimeType:'image/png',buffer:image});
   await expect(page.locator('#previews img')).toHaveCount(1);
