@@ -1,112 +1,85 @@
-# 食记
+<div align="center">
+  <img src="static/bowl.svg" width="68" alt="">
+  <h1>食记 · Food Rating</h1>
+  <p>和朋友一起记下吃过的餐厅、值得再点的菜，还有每个人的口味。</p>
+  <p>
+    <a href="https://github.com/xueayi/food-rating/actions/workflows/image.yml"><img src="https://github.com/xueayi/food-rating/actions/workflows/image.yml/badge.svg?branch=main" alt="构建与测试状态"></a>
+    <a href="https://hub.docker.com/r/xueayis/food-rating"><img src="https://img.shields.io/badge/Docker%20Hub-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker Hub 提供 amd64 和 arm64 镜像"></a>
+  </p>
+  <p>
+    <a href="#快速开始">快速开始</a> ·
+    <a href="#手机上怎么用">手机预览</a> ·
+    <a href="#评分怎么算">评分规则</a> ·
+    <a href="docs/deployment.md">部署指南</a> ·
+    <a href="docs/data.md">导入与备份</a>
+  </p>
+</div>
 
-朋友间共用的餐厅与菜品评分网站。Django 5.2、SQLite、Tailwind CSS、HTMX，前端资源随项目提供，部署无需 Node.js 或外部 CDN。
+![食记桌面首页，按综合分排列餐厅，展示菜品、评分人数和推荐意向](docs/screenshots/home.png)
 
-## 使用
+**食记**是一款可以自托管的餐厅与菜品评分应用。约饭前，按综合评分挑一家店。坐下点菜时，选一位口味相近的朋友，看看对方推荐了哪道菜。
 
-登录后，首页右下角的「＋」打开统一评价表单。填写餐厅，菜品留空时评价整家店。可输入新名称，或从建议中选已有名称。选择评过的对象会载入本人原记录，保存时更新。每次可选推荐、不推荐或留空。餐厅和菜品的推荐意向各自统计，重复点击可取消。
+- **选餐厅，也能直接找菜。** 搜索店名或菜名，按分数、最近评价或评分人数排序，筛选推荐与不推荐。
+- **每个人都有自己的榜单。** 从「综合评分」切换到自己或任一成员，分数、评论和配图一起切换。
+- **一张表单就能记。** 菜品留空评价整家店，填上菜名就给这道菜打分。可以只给分，也可以附上评论和照片。
+- **数据留在自己的服务器。** 一个应用容器，SQLite 存评分，文件目录存图片。默认凭邀请码注册，登录后才能查看记录和配图。
 
-评分范围为 0 到 10，支持一位小数。每个人在一家店只占一份权重。餐厅直评优先，删除直评后恢复使用该人的菜品均分。综合分是这些个人分数的算术平均，最后一步四舍五入到一位小数。菜品只按该菜品的评分取平均。
+## 快速开始
 
-首页支持切换餐厅和菜品、筛选推荐意向、输入关键词回车搜索。点击「综合评分」选择或搜索打分人，视角保存在当前会话中。个人中心可修改密码和管理自己的评价。管理员在 /admin/ 管理账号、餐厅、菜品和评价，也可从详情页进入资料修改。后台可批量清除文字评论或删除整条评分。删除公共资料会一并删除关联评价与配图。
-
-## 启动
-
-已有本地数据时保留 .env 和 data，直接在项目根目录运行下列命令。
+准备好 Git、Python 3 和带 Compose v2 的 Docker。以下命令适用于 macOS 和 Linux，使用仓库内的 Compose 配置从源码构建。已有 NAS 或想直接拉取镜像，可看 [Docker Hub 部署方法](docs/deployment.md#使用预构建镜像)。
 
 ```sh
-docker compose up -d --build --wait
-docker compose ps
-```
-
-访问 [食记](http://127.0.0.1:8000/)。只向朋友提供 .env 的 INVITE_CODE 值，请勿分享整个文件。邀请码仅在注册时验证。设为空可开放注册，修改后要重新创建容器。
-
-全新部署且无 .env 时，先运行以下命令。脚本拒绝覆盖已有配置。Linux 使用有 Docker 权限的普通用户运行，在 .env 中配置 APP_UID 和 APP_GID 匹配数据目录所有者，默认均为 1000。
-
-```sh
+git clone https://github.com/xueayi/food-rating.git
+cd food-rating
 python3 init_env.py
 mkdir -p data/backups
+printf 'APP_UID=%s\nAPP_GID=%s\n' "$(id -u)" "$(id -g)" >> .env
 docker compose up -d --build --wait
 docker compose exec web python manage.py createsuperuser
 ```
 
-更换机器时，先在原机器备份，停机后复制项目、.env 和 data 到目的机器，确保容器运行用户有数据目录读写权限。SQLite 主库放在本地文件系统。可用 BACKUP_PATH 指定已挂载且可写的 NAS 备份目录，建议使用专用空目录。不要在两台服务器同时打开同一份 SQLite 数据库。
+打开 [本机首页](http://127.0.0.1:8000/)，用刚创建的管理员账号登录，点右下角的 **＋** 写下第一条评价。
 
-## 朋友访问
+默认仅本机可访问。给朋友使用前，先[配置 HTTPS 和域名](docs/deployment.md#让朋友访问)，再分享注册链接 `/register/` 和 `.env` 里的 `INVITE_CODE`。请勿分享整个 `.env` 文件。
 
-默认只监听 127.0.0.1:8000。通过同机 HTTPS 反向代理接入时，设置 .env 中的 ALLOWED_HOSTS 为逗号分隔的真实主机名（不含协议和端口），HTTPS=1，执行 `docker compose up -d --force-recreate --wait`。代理必须覆盖客户端传入的 X-Forwarded-Proto，保留请求 Host。以下 Nginx 配置置于已配好证书的 HTTPS server 内。
+## 手机上怎么用
 
-```nginx
-location / {
-    client_max_body_size 65m;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_pass http://127.0.0.1:8000;
-}
-```
+| 查看餐厅详情 | 切换评分视角 | 创建菜品评价 |
+| :---: | :---: | :---: |
+| [![手机上的餐厅详情和菜品评分](docs/screenshots/restaurant.png)](docs/screenshots/restaurant.png) | [![按用户名搜索并切换评分视角](docs/screenshots/people.png)](docs/screenshots/people.png) | [![给一道菜评分、写评论和添加图片](docs/screenshots/review.png)](docs/screenshots/review.png) |
 
-图片和数据目录不设公共静态映射。若由其他主机代理，可用 BIND_IP 指定仅代理能访问的内网接口，PORT 修改宿主端口。对外提供服务时在代理层为登录和注册设置限流。
+截图使用虚构的演示数据，点击手机截图可查看大图。
 
-## 导入
+每条评价最多附 **3 张照片**。点击「添加图片」调用系统图片选择器，是否提供拍照取决于手机和浏览器。应用会生成 WebP 大图和缩略图，不保留原图。没有照片时可以自动匹配，或从六种食物图标中选择。
 
-支持 UTF-8 CSV 或 XLSX 活动表，第一行为商户、平均分、若干组「菜品、评价」、备注。空行跳过，「不推荐」分隔行之后无菜名的分数按餐厅直评导入，0 分有效。均分只用于核对。没有历史日期时，显示时间为导入时间。默认命令预演并回滚，增加 --apply 才写入。再次导入时跳过已有评价并报告冲突。
+## 评分怎么算
 
-```sh
-docker compose cp ./ratings.csv web:/tmp/ratings.csv
-docker compose exec web python manage.py import_ratings /tmp/ratings.csv --user 你的用户名
-docker compose exec web python manage.py import_ratings /tmp/ratings.csv --user 你的用户名 --apply
-docker compose exec web rm /tmp/ratings.csv
-```
+评分范围为 **0 到 10 分**，可填一位小数。每人对每家餐厅和每道菜各保留一条评价，再次评分会更新原记录。
 
-## 图片与备份
+以截图中的「青柚面馆」为例，**餐厅评分优先于菜品均分**。没有给餐厅单独打分时，使用这个人在该店的菜品均分。
 
-每条评价最多 3 张，单张最多 20 MB。支持静态 JPEG、PNG、WebP 和 HEIC。浏览器尽可能预压缩，服务端校正方向、移除元数据后生成最长边 1600 和 400 像素的 WebP。原图不归档。列表加载缩略图，点击后再加载大图。数据库与配图分别在 data/db.sqlite3 和 data/media。
+| 打分人 | 葱油拌面 | 黄鱼面 | 餐厅评分 | 计入餐厅综合分 |
+| --- | ---: | ---: | ---: | ---: |
+| 小满 | 9.8 | 8.8 | 未评 | 9.3 |
+| 阿栗 | 9.6 | 9.2 | 9.4 | 9.4 |
+| 冬青 | 9.4 | 9.0 | 9.5 | 9.5 |
+| **综合分** | **9.6** | **9.0** | | **9.4** |
 
-容器启动时自动备份，此后每 24 小时一次，失败后每小时重试。默认备份目录为 data/backups，数据库按上海日期命名，同日更新，保留 30 天。图片按不可变文件名增量复制到备份目录的 media，删除评价会清理在线图片，历史备份图片保留。数据库备份含账号与会话，请限制目录访问。升级前可运行以下命令。
+三个人各占一票，餐厅综合分为 `(9.3 + 9.4 + 9.5) ÷ 3 = 9.4`。菜品分只看给这道菜打过分的人。均分在展示时才四舍五入，未评分不参与计算，**0 分有效**。
 
-```sh
-docker compose exec web python manage.py backup
-docker compose up -d --build --wait
-docker compose logs --tail 30 web
-```
+「推荐」和「不推荐」由打分人自选，和分数分开统计。可以推荐一家店，同时不推荐其中一道菜。
 
-恢复时先停机，另存完整 data 及待恢复的快照，选择正确的备份目录和日期。示例将快照恢复到新目录，并保留恢复前的数据库。使用外部 BACKUP_PATH 时请相应更改 backup 路径。
+## 部署与维护
 
-```sh
-docker compose down
-backup=data/backups
-day=2026-12-12
-test -f "$backup/food-$day.sqlite3" && mkdir data/restore && cp "$backup/food-$day.sqlite3" data/restore/db.sqlite3
-if [ -d "$backup/media" ]; then cp -R "$backup/media" data/restore/; fi
-```
+| 想做什么 | 从这里开始 |
+| --- | --- |
+| 在 NAS 上运行、配置域名、修改邀请码 | [部署与配置](docs/deployment.md) |
+| 把已有评分表导入指定账号 | [CSV 和 Excel 导入示例](docs/data.md#导入评分表) |
+| 升级、换机器或从备份恢复 | [备份与恢复](docs/data.md#备份与恢复) |
+| 在本地运行、修改样式、执行测试 | [开发与测试](docs/development.md) |
 
-确认文件复制成功后，把 data/db.sqlite3 和现有的 data/media 移到单独的保留目录，再将 data/restore 内的文件移至 data，检查所有者和权限，执行 `docker compose up -d --wait`，登录检查评价和图片。首次启动会更新当天的备份。
+管理员可以在 `/admin/` 管理用户、修正餐厅和菜品名称，批量清除文字评论或删除整条评价。普通成员只能编辑和删除自己的评价。
 
-## 开发与测试
+## 参与改进
 
-使用 Python 3.13。开发时若 Docker 已占用 8000，请先停容器，避免同一主库被多个实例访问。没有 .env 时先执行 `python3 init_env.py`。
-
-```sh
-uv venv --python 3.13
-uv pip install -r requirements.txt
-source .venv/bin/activate
-python manage.py migrate
-python manage.py collectstatic --noinput
-python manage.py test
-python manage.py makemigrations --check --dry-run
-DEBUG=1 python manage.py runserver
-```
-
-修改样式后用 Node.js 22 执行 `npm ci`、`npm run build` 并重建容器。Chrome 手机视口流程测试使用临时数据库，执行 `npx playwright test`。没有本机 Chrome 时执行 `npx playwright install chromium` 和 `PW_CHANNEL=chromium npx playwright test`。
-
-首页按请求汇总当前可见评价，适合朋友小组使用。用户面板每页 15 人，首页每页 24 项。数据量大幅增长后，可将排名统计下推到数据库查询。
-
-## 拍照和图标
-
-「添加图片」打开系统图片选择器，拍照和相册的可用选项取决于手机和浏览器。没有配图时可选择六种食物图标或保留自动。综合视角显示当前对象最近更新的手选图标，个人视角只看该用户。未指定时按名称中的食物关键词匹配，再按记录编号选择默认图标。
-
-## 发布镜像
-
-GitHub Actions 使用仓库变量 DOCKERHUB_USERNAME 和 Actions 密钥 DOCKERHUB_TOKEN。推送 main 时先构建并运行测试，再为 linux/amd64 和 linux/arm64 发布 food-rating:latest 与 food-rating:sha-完整提交号。拉取请求仅运行测试。发布镜像不包含部署配置、数据库或用户上传的照片。生产部署建议锁定提交标签，升级前备份。
-
-若 HTTPS 入口强制所有客户端使用 TLS，但最后一跳隧道覆盖了转发协议，可在 HTTPS=1 时配置 PUBLIC_HOST 为对外主机名、TLS_PROXY_IPS 为直接连接应用的受信代理 IP（逗号分隔，不带空格）。仅当来源和 Host 均匹配才按 HTTPS 处理，其他请求将重定向到对外域名。此模式需将容器健康检查的来源 127.0.0.1 加入列表，并使用对外主机名进行检查。普通反向代理无需配置这两个选项。
+欢迎在 [Issues](https://github.com/xueayi/food-rating/issues) 提交问题或建议。报告问题时请附上复现步骤、浏览器和部署方式，截图中请隐去账号、私人评价和邀请码。
