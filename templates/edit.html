@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}写评价{% endblock %}
+{% block layout %}narrow{% endblock %}
+{% block content %}
+<a href="/" class="row back">← 返回首页</a>
+<form id="editor" class="panel form" method="post" enctype="multipart/form-data" {% if locked %}data-locked="1"{% endif %}>
+  <h1>{% if current %}编辑评价{% else %}创建评价{% endif %}</h1>
+  {% csrf_token %}
+  <input type="hidden" name="current" value="{{ current.pk|default:'' }}">
+  {% for field,errors in form.errors.items %}{{ errors }}{% endfor %}
+  <label class="field">餐厅 <em>*</em>
+    <input required name="restaurant" list="shops" autocomplete="off" value="{{ form.restaurant.value|default:'' }}" placeholder="搜索或输入新餐厅名称" maxlength="162" {% if locked %}readonly{% endif %}>
+  </label>
+  <datalist id="shops">{% for shop in shops %}<option value="{{ shop }}"></option>{% endfor %}</datalist>
+  <label class="field">菜品 <small>选填</small>
+    <input name="dish" list="dishes" autocomplete="off" value="{{ form.dish.value|default:'' }}" placeholder="留空则直接给餐厅打分" maxlength="120" {% if locked %}readonly{% endif %}>
+  </label>
+  <datalist id="dishes"></datalist>
+  <p id="hint" class="muted" role="status"></p>
+  <div>
+    <div class="flex items-center justify-between"><label for="score">评分 <em>*</em></label>
+      <input id="score" name="score" type="number" required min="0" max="10" step="0.1" inputmode="decimal" value="{{ form.score.value }}">
+    </div>
+    <input aria-label="滑动打分" id="slider" class="w-full" type="range" min="0" max="10" step="0.1" value="{{ form.score.value }}">
+    <div class="flex justify-between points">{% for n in '0123456789X' %}<button type="button" data-point="{{ forloop.counter0 }}">{{ forloop.counter0 }}</button>{% endfor %}</div>
+  </div>
+  <fieldset>
+    <legend>推荐意向 <small>选填</small></legend>
+    <input type="hidden" name="vote" value="{{ form.vote.value|default:'' }}">
+    <div class="flex gap-3 mt-2">
+      <button type="button" class="choice up" data-vote="up"><svg class="icon"><use href="#like"/></svg>推荐</button>
+      <button type="button" class="choice down" data-vote="down"><svg class="icon rotate-180"><use href="#like"/></svg>不推荐</button>
+    </div>
+  </fieldset>
+  <label class="field">评论 <small>选填</small>
+    <textarea name="comment" rows="3" placeholder="口味、分量、下次还想点什么…" maxlength="2000">{{ form.comment.value|default:'' }}</textarea>
+  </label>
+  <div>
+    图片 <small>选填 · 最多 3 张</small>
+    <div id="previews" class="flex items-center gap-3 mt-3">
+      {% for p in current.photos.all %}<div data-id="{{ p.pk }}"></div>{% endfor %}
+    </div>
+    <div id="photo-actions" class="flex gap-3 mt-3">
+      <label class="choice"><svg class="icon"><use href="#camera"/></svg>拍照<input type="file" accept="image/*" capture="environment" aria-label="拍照" class="sr-only"></label>
+      <label class="choice"><svg class="icon"><use href="#plus"/></svg>从相册选择<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="从相册选择" multiple class="sr-only"></label>
+    </div>
+    <p id="upload-hint" role="status" class="muted"></p>
+  </div>
+  <fieldset id="icon-options">
+    <legend>无图图标 <small>选填</small></legend>
+    <div class="icon-options">
+      <label><input type="radio" class="sr-only" name="icon" value="" {% if not form.icon.value %}checked{% endif %}>自动</label>
+      {% for key,label in icons %}
+        <label class="tile" title="{{ label }}"><input class="sr-only" type="radio" name="icon" value="{{ key }}" aria-label="{{ label }}" {% if form.icon.value == key %}checked{% endif %}><svg aria-hidden="true"><use href="#{{ key }}"/></svg></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <p class="errorlist" role="alert" id="error"></p>
+  <button class="primary">保存评价</button>
+</form>
+<script defer src="{% static 'editor.js' %}"></script>
+{% endblock %}

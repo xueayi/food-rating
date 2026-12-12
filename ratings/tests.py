@@ -1,0 +1,285 @@
+import io
+import secrets
+import sqlite3
+import tempfile
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
+from django.db import IntegrityError, transaction
+from django.test import TestCase, override_settings
+from PIL import Image
+
+from .catalog import cards, reviews_for
+from .images import compress
+from .management.commands.backup import backup
+from .models import Dish, Rating, RatingImage, Restaurant
+
+
+def upload(kind="JPEG", size=(50, 50), orientation=1):
+    buf = io.BytesIO()
+    exif = Image.Exif()
+    exif[274] = orientation
+    exif[271] = "My Phone"
+    Image.new("RGB", size, "orange").save(buf, kind, exif=exif)
+    return SimpleUploadedFile("sample." + kind.lower(), buf.getvalue())
+
+
+class FoodTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        override = override_settings(MEDIA_ROOT=self.temp.name)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.a = User.objects.create_user("甲")
+        self.b = User.objects.create_user("乙")
+        self.client.force_login(self.a)
+        self.shop = Restaurant.objects.create(name="山居")
+        self.d1 = Dish.objects.create(name="豆腐", restaurant=self.shop)
+        self.d2 = Dish.objects.create(name="虾", restaurant=self.shop)
+
+    def add(self, user, dish, score, vote=None):
+        return Rating.objects.create(
+            restaurant=self.shop, user=user, dish=dish, score=score, recommend=vote
+        )
+
+    def test_equal_weights_and_override(self):
+        self.add(self.a, self.d1, 8, True)
+        self.add(self.a, self.d2, 10)
+        self.add(self.b, self.d1, 5)
+        self.assertEqual(cards(reviews_for())[0]["score"], 7)
+        direct = self.add(self.a, None, 0, False)
+        card = cards(reviews_for())[0]
+        self.assertEqual(card["display"], Decimal("2.5"))
+        self.assertEqual((card["up"], card["down"], card["count"]), (0, 1, 2))
+        self.assertEqual(cards(reviews_for(self.a))[0]["display"], 0)
+        self.assertEqual(
+            cards(reviews_for(), True, vote="up")[0]["score"], Decimal("6.5")
+        )
+        direct.delete()
+        self.assertEqual(cards(reviews_for())[0]["score"], 7)
+
+    def test_no_intermediate_rounding(self):
+        self.add(self.a, self.d1, "8.0")
+        self.add(self.a, self.d2, "8.1")
+        self.add(self.b, None, "8.0")
+        self.assertEqual(cards(reviews_for(self.a))[0]["display"], Decimal("8.1"))
+        self.assertEqual(cards(reviews_for())[0]["display"], Decimal("8.0"))
+
+    def test_unique_and_limits(self):
+        for dish in [self.d1, None]:
+            self.add(self.a, dish, 0)
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                self.add(self.a, dish, 2)
+        for score in ("-1", "10.1", "3.45", ""):
+            response = self.client.post("/new/", {"restaurant": "非法", "score": score})
+            self.assertTrue(response.context["form"].errors)
+        self.assertFalse(Restaurant.objects.filter(name="非法").exists())
+
+    def test_permissions(self):
+        review = self.add(self.b, None, 7)
+        self.assertEqual(self.client.get(f"/edit/{review.pk}/").status_code, 404)
+        self.assertEqual(self.client.post(f"/delete/{review.pk}/").status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                "/new/", {"restaurant": "山居", "score": "1", "current": review.pk}
+            ).status_code,
+            404,
+        )
+        self.assertEqual(Rating.objects.get().score, 7)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
+        self.client.logout()
+        for url in ["/", "/people/", "/photo/1/full/", "/new/", "/me/", "/options/"]:
+            self.assertEqual(self.client.get(url).status_code, 302)
+
+    @override_settings(INVITE_CODE="invite")
+    def test_invite(self):
+        self.client.logout()
+        password = secrets.token_urlsafe(18)
+        payload = {
+            "username": "试用",
+            "password1": password,
+            "password2": password,
+        }
+        self.client.post("/register/", payload)
+        self.assertFalse(User.objects.filter(username="试用").exists())
+        self.assertEqual(
+            self.client.post("/register/", {**payload, "invite": "invite"}).status_code,
+            302,
+        )
+        self.assertTrue(
+            User.objects.get(username="试用").check_password(payload["password1"])
+        )
+
+    def test_search_and_pagination(self):
+        User.objects.bulk_create([User(username=f"伙伴{i:02}") for i in range(22)])
+        self.assertContains(self.client.get("/people/"), "加载更多")
+        self.assertContains(self.client.get("/people/?page=2"), "伙伴20")
+        self.assertNotContains(self.client.get("/people/?q=伙伴20"), "伙伴00")
+        self.add(self.a, self.d1, 6)
+        self.add(self.b, None, 4, False)
+        self.assertContains(self.client.get("/?q=豆腐"), "山居")
+        self.assertNotContains(self.client.get(f"/?person={self.b.pk}&q=豆腐"), "山居")
+        self.assertContains(self.client.get("/"), "4.0")
+        self.assertNotContains(self.client.get("/?person=&tab=dish&vote=down"), "豆腐")
+        self.assertContains(self.client.get("/?vote=down"), "山居")
+
+    def test_photo_formats(self):
+        for kind in ["JPEG", "PNG", "WEBP", "HEIF"]:
+            with self.subTest(fmt=kind):
+                pair = compress(upload(kind, (1900, 950)))
+                for key, width in [("full", 1600), ("thumb", 400)]:
+                    with Image.open(io.BytesIO(pair[key])) as im:
+                        self.assertEqual(im.format, "WEBP")
+                        self.assertEqual(im.size, (width, width // 2))
+                        self.assertFalse(im.getexif())
+        rotated = compress(upload("JPEG", (100, 60), 6))
+        self.assertEqual(Image.open(io.BytesIO(rotated["full"])).size, (60, 100))
+
+    def test_photo_cleanup(self):
+        data = {
+            "restaurant": "小店",
+            "score": 7,
+            "photos": [upload(), upload(), upload()],
+        }
+        self.assertEqual(self.client.post("/new/", data).status_code, 302)
+        r = Rating.objects.get()
+        self.assertEqual(r.photos.count(), 3)
+        photo = r.photos.first()
+        self.assertEqual(
+            self.client.get(f"/photo/{photo.pk}/thumb/")["Content-Type"], "image/webp"
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/edit/{r.pk}/", {**data, "photos": upload()}
+            ).status_code,
+            200,
+        )
+        self.assertEqual(r.photos.count(), 3)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                f"/edit/{r.pk}/", {**data, "remove": [photo.pk], "photos": upload()}
+            )
+        self.assertFalse(Path(photo.full.path).exists())
+        self.assertEqual(RatingImage.objects.count(), 3)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(f"/delete/{r.pk}/")
+        self.assertFalse(list(Path(self.temp.name).rglob("*.webp")))
+
+    def test_bad_upload_no_partial_records(self):
+        for files in [
+            [SimpleUploadedFile("file.jpg", b"not a photo")],
+            [upload() for _ in range(4)],
+        ]:
+            response = self.client.post(
+                "/new/",
+                {"restaurant": "未知店", "dish": "测试", "score": 8, "photos": files},
+            )
+            self.assertTrue(response.context["form"].errors)
+        self.assertFalse(Restaurant.objects.filter(name="未知店").exists())
+
+    def test_csv_import(self):
+        csv = Path(self.temp.name) / "ratings.csv"
+        sample = "商户,平均分,菜品,评价,菜品,评价,备注\n甲店,7.25,面,6.5,饼,8,\n,,,,,,\n不推荐,,,,,,\n乙店,,,0,,,"
+        csv.write_text(sample, encoding="utf-8-sig")
+
+        def run(apply):
+            call_command(
+                "import_ratings",
+                str(csv),
+                user="甲",
+                apply=apply,
+                stdout=io.StringIO(),
+                stderr=io.StringIO(),
+            )
+
+        run(False)
+        self.assertFalse(Rating.objects.exists())
+        csv.write_text(sample.replace("7.25", "7.5"))
+        with self.assertRaises(CommandError):
+            run(True)
+        csv.write_text(sample)
+        run(True)
+        direct = Rating.objects.get(dish=None)
+        self.assertEqual((direct.recommend, direct.score), (False, 0))
+        direct.score = 5
+        direct.save()
+        run(True)
+        self.assertEqual(Rating.objects.count(), 3)
+        self.assertEqual(Rating.objects.get(dish=None).score, 5)
+
+    def test_backup_restore(self):
+        data = Path(self.temp.name)
+        root = data / "backups"
+        root.mkdir()
+        old = root / "food-2025-12-01.sqlite3"
+        old.touch()
+        (data / "media").mkdir()
+        (data / "media" / "photo.webp").write_bytes(b"image")
+        db = sqlite3.connect(data / "db.sqlite3")
+        db.execute("create table ratings_ratingimage (full text,thumb text)")
+        db.execute("insert into ratings_ratingimage values ('photo.webp','photo.webp')")
+        db.commit()
+        db.close()
+        path = backup(data, root, date(2026, 1, 1))
+        self.assertFalse(old.exists())
+        restored = sqlite3.connect(path)
+        name = restored.execute("select full from ratings_ratingimage").fetchone()[0]
+        restored.close()
+        self.assertEqual((root / "media" / name).read_bytes(), b"image")
+
+    def test_admin_organizes_data(self):
+        review = self.add(self.b, self.d1, 5)
+        review.comment = "旧评论"
+        review.save()
+        self.a.is_staff = self.a.is_superuser = True
+        self.a.save()
+        store_url = f"/admin/ratings/restaurant/{self.shop.pk}/change/"
+        food_url = f"/admin/ratings/dish/{self.d1.pk}/change/"
+        self.assertContains(self.client.get(f"/restaurant/{self.shop.pk}/"), store_url)
+        self.assertContains(self.client.get(f"/dish/{self.d1.pk}/"), food_url)
+        self.assertEqual(
+            self.client.post(
+                store_url, {"name": "新店", "creator": self.b.pk}
+            ).status_code,
+            302,
+        )
+        self.assertEqual(self.client.post(food_url, {"name": "新菜"}).status_code, 302)
+        response = self.client.post(
+            "/admin/ratings/rating/",
+            {"action": "clear_comments", "_selected_action": review.pk},
+        )
+        self.assertEqual(response.status_code, 302)
+        review.refresh_from_db()
+        self.assertEqual(
+            (review.restaurant.name, review.dish.name, review.comment, review.score),
+            ("新店", "新菜", "", 5),
+        )
+        self.assertEqual(self.client.post(f"/delete/{review.pk}/").status_code, 302)
+        self.assertFalse(Rating.objects.exists())
+
+    def test_manual_icon(self):
+        payload = {"restaurant": "山居", "score": "6.5", "icon": "fish"}
+        self.assertEqual(self.client.post("/new/", payload).status_code, 302)
+        self.assertContains(self.client.get("/"), 'href="#fish"')
+        self.assertEqual(
+            self.client.get("/options/", {"shop": "山居"}).json()["existing"][""][
+                "icon"
+            ],
+            "fish",
+        )
+        review = Rating.objects.get()
+        self.assertEqual(
+            self.client.post(
+                f"/edit/{review.pk}/", {**payload, "icon": "unsafe"}
+            ).status_code,
+            200,
+        )
+        review.refresh_from_db()
+        self.assertEqual(review.icon, "fish")
+        self.client.post(f"/edit/{review.pk}/", {**payload, "icon": ""})
+        self.assertFalse(Rating.objects.get().icon)

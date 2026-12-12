@@ -1,0 +1,18 @@
+{% load food %}
+<a class="card flex flex-col" href="{% if card.is_dish %}/dish{% else %}/restaurant{% endif %}/{{ card.target.pk }}/">
+  <div class="flex items-center gap-3">
+    {% if card.cover %}<img class="tile" loading="lazy" src="/photo/{{ card.cover.pk }}/thumb/" alt="{{ card.target }}">
+    {% else %}<div class="tile t{{ card.color }}"><svg aria-hidden="true"><use href="#{{ card|symbol }}"/></svg></div>{% endif %}
+    <div class="min-w-0 grow">
+      <h3 class="truncate">{{ card.target }}</h3>
+      <p class="truncate">{% if card.is_dish %}{{ card.restaurant }}{% elif card.dishes %}{{ card.dishes|slice:":2"|join:"、" }}{% else %}餐厅整体评价{% endif %}</p>
+    </div>
+    <span class="score"><svg class="icon"><use href="#star"/></svg>{{ card.display }}</span>
+  </div>
+  <div class="meta flex items-center">
+    <svg class="icon"><use href="#users"/></svg>{{ card.count }} 人评分
+    {% if not card.is_dish and card.dishes %}<i></i>{{ card.dishes|length }} 道菜{% endif %}
+    <span class="grow"></span>{% include 'votes.html' %}
+    <svg class="icon arrow"><use href="#chev"/></svg>
+  </div>
+</a>

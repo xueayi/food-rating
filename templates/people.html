@@ -1,0 +1,2 @@
+{% for member in people %}<button class="option truncate" data-person="{{ member.pk }}">{{ member.username }}</button>{% empty %}<p class="muted py-3">没有匹配的其他用户</p>{% endfor %}
+{% if people.has_next %}<button class="option accent" hx-get="/people/?page={{ people.next_page_number }}&q={{ q|urlencode }}" hx-swap="outerHTML">加载更多</button>{% endif %}

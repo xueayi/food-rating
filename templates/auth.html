@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block layout %}auth{% endblock %}
+{% block content %}
+<img class="feast" src="{% static 'feast.svg' %}" alt="">
+<form class="panel form" method="post">
+  <h1>{{ title }}</h1>
+  {% csrf_token %}{{ form.non_field_errors }}
+  {% for field in form %}<label class="field">{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
+  {% if form.password1 or form.new_password1 %}<p class="muted">密码至少 8 位，避免纯数字和常见密码。</p>{% endif %}
+  <button class="primary">{{ submit }}</button>
+  {% if user.is_authenticated %}<a href="/me/">返回个人中心</a>{% elif form.password1 %}<a href="/login/">已有账号？登录</a>{% else %}<a href="/register/">创建新账号</a>{% endif %}
+</form>
+{% endblock %}

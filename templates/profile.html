@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}个人中心{% endblock %}
+{% block layout %}narrow{% endblock %}
+{% block content %}
+<a class="row back" href="/">← 首页</a>
+<section class="panel">
+  <h1>{{ user.username }}</h1>
+  <p class="my-4 muted">吃过 {{ stores }} 家餐厅 · {{ up }} 条推荐 · {{ down }} 条不推荐</p>
+  <div class="flex gap-5 flex-wrap text-sm">
+    <a class="accent" href="/?person={{ user.pk }}">我的评分</a><a href="/password/">修改密码</a>
+    {% if user.is_staff %}<a href="/admin/">管理后台</a>{% endif %}
+    <form method="post" action="/logout/">{% csrf_token %}<button>退出登录</button></form>
+  </div>
+</section>
+<h2 class="section-title">我的评价 <small>{{ reviews|length }}</small></h2>
+{% include 'reviews.html' %}
+<a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>
+{% endblock %}

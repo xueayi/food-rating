@@ -1,0 +1,61 @@
+from io import BytesIO
+from uuid import uuid4
+
+from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pillow_heif import register_heif_opener
+
+register_heif_opener(thumbnails=False)
+
+
+def compress(upload):
+    if upload.size > 20 * 1024 * 1024:
+        raise ValidationError("单张图片不能超过 20 MB。")
+    try:
+        with Image.open(upload, formats=["JPEG", "PNG", "WEBP", "HEIF"]) as source:
+            if (
+                source.width * source.height > 50_000_000
+                or getattr(source, "n_frames", 1) != 1
+            ):
+                raise ValidationError("请选择不超过 5000 万像素的静态照片。")
+            source.draft("RGB", (1600, 1600))
+            image = ImageOps.exif_transpose(source)
+            image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+            image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
+            image.info.clear()
+            output = {}
+            for key, size, quality in [("full", 1600, 82), ("thumb", 400, 72)]:
+                image.thumbnail((size, size), Image.Resampling.LANCZOS)
+                buffer = BytesIO()
+                image.save(buffer, "WEBP", quality=quality)
+                output[key] = buffer.getvalue()
+            return output
+    except (
+        UnidentifiedImageError,
+        OSError,
+        Image.DecompressionBombError,
+        ValueError,
+        SyntaxError,
+        EOFError,
+        RuntimeError,
+    ):
+        raise ValidationError(
+            "图片损坏或格式不支持，请选择 JPEG、PNG、WebP 或 HEIC。"
+        ) from None
+
+
+def update_photos(review, remove, images, written):
+    review.photos.filter(pk__in=remove).delete()
+    existing = list(review.photos.all())
+    if len(existing) + len(images) > 3:
+        raise ValidationError("每条评价最多放 3 张照片。")
+    start = existing[-1].position + 1 if existing else 0
+    for index, pair in enumerate(images, start):
+        name = uuid4().hex + ".webp"
+        paths = {}
+        for kind, content in pair.items():
+            paths[kind] = default_storage.save(f"{kind}/{name}", ContentFile(content))
+            written.append(paths[kind])
+        review.photos.create(position=index, **paths)

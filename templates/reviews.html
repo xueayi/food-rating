@@ -1,0 +1,26 @@
+<div class="grid gap-3">
+{% for r in reviews %}
+<article class="panel review">
+  <div class="flex items-center gap-2">
+    <span class="avatar">{{ r.user.username|first|upper }}</span>
+    <div class="min-w-0 grow">
+      <b class="block truncate">{{ r.user.username }}</b>
+      <a class="muted" href="{% if r.dish_id %}/dish/{{ r.dish_id }}/{% else %}/restaurant/{{ r.restaurant_id }}/{% endif %}">{{ r.restaurant }} · {{ r.dish|default:'餐厅整体' }}</a>
+    </div>
+    {% if r.recommend == True %}<small class="tag up">推荐</small>{% elif r.recommend == False %}<small class="tag down">不推荐</small>{% endif %}
+    <span class="score"><svg class="icon"><use href="#star"/></svg>{{ r.score }}</span>
+  </div>
+  {% if r.comment %}<p class="my-3 whitespace-pre-wrap">{{ r.comment }}</p>{% endif %}
+  {% if r.photos.all %}<div class="flex gap-2 my-3">{% for p in r.photos.all %}<button type="button" data-photo="{{ p.pk }}"><img class="tile" loading="lazy" src="/photo/{{ p.pk }}/thumb/" alt="查看配图 {{ forloop.counter }}"></button>{% endfor %}</div>{% endif %}
+  <div class="flex items-center gap-4 muted mt-4">
+    <time class="grow">{{ r.updated|date:"Y/m/d H:i" }}</time>
+    {% if r.user_id == user.pk %}
+      <a href="/edit/{{ r.pk }}/">编辑</a>
+    {% endif %}
+    {% if r.user_id == user.pk or perms.ratings.delete_rating %}
+      <form action="/delete/{{ r.pk }}/" method="post" data-confirm="删除这条评价和配图？">{% csrf_token %}{% if shop %}<input type="hidden" name="back" value="shop">{% endif %}<button>{% if r.user_id != user.pk %}管理员{% endif %}删除</button></form>
+    {% endif %}
+  </div>
+</article>
+{% empty %}<p class="empty">当前视角下暂无评价</p>{% endfor %}
+</div>

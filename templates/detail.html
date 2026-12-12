@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load food %}
+{% block title %}{{ card.target }}{% endblock %}
+{% block layout %}medium{% endblock %}
+{% block content %}
+<div class="row flex items-center justify-between">
+  {% if card.is_dish %}<a href="/restaurant/{{ shop.pk }}/" class="back">← {{ shop }}</a>{% else %}<a href="/" class="back">← 全部餐厅</a>{% endif %}
+  <form id="filters">{% include 'selector.html' %}</form>
+</div>
+{% include 'person_dialog.html' %}
+<section class="panel intro">
+  <div class="flex items-center gap-4">
+  {% if card.cover %}<button type="button" data-photo="{{ card.cover.pk }}"><img class="tile" src="/photo/{{ card.cover.pk }}/thumb/" alt="查看封面"></button>{% else %}<div class="tile t{{ card.color }}"><svg aria-hidden="true"><use href="#{{ card|symbol }}"/></svg></div>{% endif %}
+  <div class="grow min-w-0"><h1>{{ card.target }}</h1>
+    <p class="muted">{{ card.count }} 人评分 {% if card.is_dish and card.target.price != None %} · ¥{{ card.target.price }}{% elif not card.is_dish %} · {{ card.dishes|length }} 道菜 {% endif %}</p>
+  </div>
+  {% if card.count %}<span class="score"><svg class="icon"><use href="#star"/></svg>{{ card.display }}</span>{% endif %}
+  </div>
+  {% if shop.category or shop.address %}<p class="muted mt-3">{{ shop.category }} {{ shop.address }}</p>{% endif %}
+  {% if card.up or card.down %}<div class="mt-3">{% include 'votes.html' %}</div>{% endif %}
+  {% if user.is_staff %}
+    {% if card.is_dish and perms.ratings.change_dish %}
+      <a class="accent text-sm inline-block mt-3" href="{% url 'admin:ratings_dish_change' card.target.pk %}">修改菜品资料</a>
+    {% elif not card.is_dish and perms.ratings.change_restaurant %}
+      <a class="accent text-sm inline-block mt-3" href="{% url 'admin:ratings_restaurant_change' shop.pk %}">修改餐厅资料</a>
+    {% endif %}
+  {% endif %}
+</section>
+{% if dish_cards %}
+<h2 class="section-title">菜品 <small>{{ dish_cards|length }}</small></h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">{% for item in dish_cards %}{% include 'card.html' with card=item %}{% endfor %}</div>
+{% endif %}
+<h2 class="section-title">评价 <small>{{ reviews|length }}</small></h2>
+{% include 'reviews.html' %}
+<a class="fab" href="/new/?{% if card.is_dish %}dish={{ card.target.pk }}{% else %}shop={{ shop.pk }}{% endif %}" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>
+{% endblock %}
