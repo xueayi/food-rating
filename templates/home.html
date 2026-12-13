@@ -19,7 +19,7 @@
   <div class="tabs flex items-center">
     <input type="hidden" name="tab" value="{% if timeline %}timeline{% else %}shop{% endif %}">
     <button type="button" data-tab="shop" aria-pressed="{% if timeline %}false{% else %}true{% endif %}"><svg class="icon"><use href="#store"/></svg>餐厅</button>
-    <button type="button" data-tab="timeline" aria-pressed="{% if timeline %}true{% else %}false{% endif %}"><svg class="icon"><use href="#clock"/></svg>时间线</button>
+    <button type="button" data-tab="timeline" aria-pressed="{% if timeline %}true{% else %}false{% endif %}"><svg class="icon"><use href="#clock"/></svg>动态</button>
   </div>
   <div class="tools {% if timeline %}feed-tools{% endif %} flex items-center gap-2">
     {% include 'selector.html' %}

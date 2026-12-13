@@ -20,7 +20,7 @@
 **食记**是一款可以自托管的餐厅与菜品评分应用。约饭前，按综合评分挑一家店。坐下点菜时，选一位口味相近的朋友，看看对方推荐了哪道菜。
 
 - **选餐厅，也能直接找菜。** 搜索店名或菜名，按分数、最近评价或评分人数排序，按店铺类型和推荐意向筛选。首页卡片分别统计店铺的推荐人数和菜品的推荐票数。
-- **时间线。** 评分和日常分享按更新时间排列。点右下角加号，切换到「动态」即可分享文字、图片、标签、图标和手填地点，无需打分。
+- **动态。** 评分和日常分享按更新时间排列。点右下角加号，切换到「动态」即可分享文字、图片、标签、图标和手填地点，无需打分。
 - **区分同名店。** 新店可选「公司」或「周边」，同名不同类型独立计分。升级时旧店归为「公司」。
 - **每个人都有自己的榜单。** 从「综合评分」切换到自己或任一成员，分数、评论和配图一起切换。
 - **一张表单就能记。** 菜品留空评价整家店，填上菜名就给这道菜打分。可以只给分，也可以附上评论和照片。
@@ -50,7 +50,7 @@ docker compose exec web python manage.py createsuperuser
 | :---: | :---: | :---: |
 | [![手机上的餐厅详情和菜品评分](docs/screenshots/restaurant.png)](docs/screenshots/restaurant.png) | [![按用户名搜索并切换评分视角](docs/screenshots/people.png)](docs/screenshots/people.png) | [![给一道菜评分、写评论和添加图片](docs/screenshots/review.png)](docs/screenshots/review.png) |
 
-[查看手机首页](docs/screenshots/phone.png) · [查看时间线](docs/screenshots/timeline.png)
+[查看手机首页](docs/screenshots/phone.png) · [查看动态](docs/screenshots/timeline.png)
 
 截图使用虚构的演示数据，点击手机截图可查看大图。
 
