@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Dish, Post, Rating, Restaurant
+from .models import Critique, Dish, Post, Rating, Restaurant
 
 
 @admin.register(Restaurant)
@@ -72,6 +72,20 @@ class RatingAdmin(admin.ModelAdmin):
 class PostAdmin(admin.ModelAdmin):
     list_display = ("user", "comment", "updated")
     search_fields = ("user__username", "comment")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Critique)
+class CritiqueAdmin(admin.ModelAdmin):
+    list_display = ("restaurant", "poem", "published", "checked", "retry_after")
+    list_select_related = ("restaurant",)
+    search_fields = ("restaurant__name",)
+    change_list_template = "admin/critique_list.html"
 
     def has_add_permission(self, request):
         return False

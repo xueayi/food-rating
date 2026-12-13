@@ -151,3 +151,22 @@ def cleanup(sender, instance, **kwargs):
         transaction.on_commit(
             lambda file=image: file.storage.delete(file.name), robust=True
         )
+
+
+class Critique(models.Model):
+    restaurant = models.OneToOneField(
+        Restaurant,
+        on_delete=models.CASCADE,
+        related_name="critique",
+        verbose_name="餐厅",
+    )
+    poem = models.TextField("锐评", blank=True)
+    published = models.DateTimeField("上次更新", null=True)
+    checked = models.DateTimeField("上次检查", null=True)
+    retry_after = models.DateTimeField("下次重试", null=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "俳句锐评"
+
+    def __str__(self):
+        return str(self.restaurant)

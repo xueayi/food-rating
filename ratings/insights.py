@@ -73,6 +73,7 @@ def analysis(is_dish, kind):
     return {
         "rows": rows,
         "baseline": baseline,
+        "prior_weight": PRIOR_WEIGHT,
         "sample_count": len(samples),
         "bars": histogram(samples),
         "is_dish": is_dish,

@@ -16,3 +16,5 @@ playwright-report/
 .initial-password.txt
 
 .ruff_cache/
+
+model.json

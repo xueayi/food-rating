@@ -11,6 +11,7 @@
     {% if own %}
     <div class="flex gap-4 flex-wrap text-sm mt-4">
       <a href="/password/">修改密码</a>
+      {% if user.is_superuser %}<a href="{% url 'model_settings' %}">模型设置</a>{% endif %}
       {% if user.is_staff %}<a href="/admin/">管理后台</a>{% endif %}
       <form method="post" action="/logout/">{% csrf_token %}<button>退出登录</button></form>
     </div>

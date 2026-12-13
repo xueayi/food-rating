@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">管理后台</a> › <a href="{% url 'admin:ratings_critique_changelist' %}">俳句锐评</a> › 模型设置</div>{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+  <fieldset class="module aligned">
+    <h2>俳句锐评 · 每周更新</h2>
+    {% for field in form %}<div class="form-row">{{ field.errors }}{{ field.label_tag }} {{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}
+  </fieldset>
+  <p>每周一按上海时间检查，停机后自动补查。关闭后停止请求，保留已发布的锐评。</p>
+  <p>模型会收到店名、旧评和最近 50 条评分的菜名、分数、推荐意向、标签及评论摘录。请使用可信的服务，HTTP 连接未经加密。</p>
+  <div class="submit-row"><input type="submit" class="default" value="保存设置"></div>
+</form>
+{% endblock %}

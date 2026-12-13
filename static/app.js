@@ -52,3 +52,16 @@ if (filters && people) {
     filters.requestSubmit();
   });
 }
+
+for (const panel of document.querySelectorAll('[data-critique]')) {
+  const verses = panel.querySelectorAll('[data-verse]');
+  let current = 0;
+  panel.querySelectorAll('[data-step]').forEach(button => {
+    button.onclick = () => {
+      verses[current].hidden = true;
+      current = (current + Number(button.dataset.step) + verses.length) % verses.length;
+      verses[current].hidden = false;
+      panel.querySelector('.verse-controls b').textContent = current + 1;
+    };
+  });
+}

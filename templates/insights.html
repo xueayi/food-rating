@@ -24,12 +24,18 @@
     <div class="average">{{ baseline|floatformat:2 }} <small>平均分 / 10</small></div>
     {% include "histogram.html" %}
     <p class="muted">每格 1 分，满分计入最后一格。</p>
-    <details><summary>实力分怎么算？</summary>
-      <p>实力分采用贝叶斯收缩估计，减少评分人数较少时个别高分或低分对排名的影响。</p>
-    </details>
+    <section class="method">
+      <h3>贝叶斯收缩估计</h3>
+      <div class="formula">
+        <span>实力分 = </span>
+        <span class="fraction"><span>n × R + {{ prior_weight }} × C</span><span class="sr-only">除以</span><span>n + {{ prior_weight }}</span></span>
+      </div>
+      <p>n 为评分人数，R 为该{{ unit }}的均分，C 为当前范围的总均分（{{ baseline|floatformat:2 }}）。</p>
+      <p>评分人数越少，结果越接近总均分，降低个别极端评分对排名的影响。</p>
+    </section>
   </aside>
   <section class="panel strength">
-    <div class="report-heading"><h2>{{ unit }}实力榜</h2><div class="key"><span>实力分</span><span class="dot">均分</span></div></div>
+    <div class="report-heading"><h2>{{ unit }}实力榜</h2><div class="key"><span>实力分</span><span class="dot">平均分</span></div></div>
     <p class="muted">满分 10 分，按校正后的实力分排序。</p>
     {% for row in rows %}
       <a class="result" href="/{% if is_dish %}dish{% else %}restaurant{% endif %}/{{ row.target.pk }}/?person=">
@@ -38,9 +44,12 @@
           <strong>{{ row.target.title|default:row.target }}</strong>
           <small>{% if is_dish %}{{ row.shop }}{% else %}{{ row.shop.get_kind_display }}{% endif %}</small>
           <div class="scale"><span style="width:{{ row.width|floatformat:'4u' }}%"></span><b style="left:{{ row.marker|floatformat:'4u' }}%"></b></div>
-          <small>{{ row.n }} 人 · 均分 {{ row.raw|floatformat:2 }} · {% if row.spread == None %}仅一人评分{% else %}标准差 {{ row.spread|floatformat:2 }}{% endif %}</small>
+          <small>{{ row.n }} 人评分{% if row.spread != None %} · 标准差 {{ row.spread|floatformat:2 }}{% endif %}</small>
         </div>
-        <b class="number">{{ row.adjusted|floatformat:2 }}</b>
+        <div class="score-pair">
+          <div><small>平均分</small><b>{{ row.raw|floatformat:2 }}</b></div>
+          <div><small>实力分</small><b>{{ row.adjusted|floatformat:2 }}</b></div>
+        </div>
       </a>
     {% endfor %}
   </section>

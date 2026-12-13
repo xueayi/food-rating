@@ -17,7 +17,7 @@ from .catalog import cards, reviews_for, summarize
 from .forms import PostForm, RegisterForm, ReviewForm
 from .images import compress, update_photos
 from .insights import analysis, histogram, leaderboard
-from .models import Dish, Post, Rating, RatingImage, Restaurant
+from .models import Critique, Dish, Post, Rating, RatingImage, Restaurant
 
 
 def register(request):
@@ -91,6 +91,13 @@ def home(request):
     reviews = list(reviews_for(summary=True))
     filtered = [r for r in reviews if not kind or r.restaurant.kind == kind]
     results = cards(filtered, False, q, vote, order)
+    page = Paginator(results, 24).get_page(request.GET.get("page"))
+    critiques = list(
+        Critique.objects.filter(restaurant_id__in=[card["target"].pk for card in page])
+        .exclude(poem="")
+        .select_related("restaurant")
+        .order_by("-published", "pk")
+    )
     return render(
         request,
         "home.html",
@@ -99,7 +106,8 @@ def home(request):
             "q": q,
             "vote": vote,
             "order": order,
-            "page": Paginator(results, 24).get_page(request.GET.get("page")),
+            "page": page,
+            "critiques": critiques,
             "stores": len({r.restaurant_id for r in reviews}),
             "count": len(reviews),
         },

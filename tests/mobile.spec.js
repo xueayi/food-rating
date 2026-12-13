@@ -171,6 +171,11 @@ test('单列动态、神农榜和数据分析',async({page})=>{
   await page.click('a[href="/insights/"]');
   await page.getByRole('link',{name:'菜品',exact:true}).click();
   await expect(page.locator('.strength')).toContainText('蒸饺');
+  await expect(page.locator('.fraction')).toContainText('n × R + 2 × C');
+  const pair=page.locator('.result').filter({hasText:'蒸饺'}).locator('.score-pair');
+  await expect(pair.locator('small')).toHaveText(['平均分','实力分']);
+  await expect(pair.locator('b').first()).toHaveText('10.00');
+  await expect(pair.locator('b').last()).toHaveText(/^\d+\.\d{2}$/);
   await page.selectOption('select[name=kind]','nearby');
   await expect(page.locator('select[name=kind]')).toHaveValue('nearby');
   await expect(page.locator('.result').filter({hasText:'预览店'})).toHaveCount(0);

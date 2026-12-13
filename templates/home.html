@@ -8,12 +8,13 @@
 </label>
 {% endblock %}
 {% block content %}
-<section class="hero flex items-center justify-between">
+<section class="hero flex items-center justify-between{% if critiques %} verse-hero{% endif %}">
   <div>
     {% if timeline %}<h1>饭友动态<span>。</span></h1><p>评分与日常分享，最近更新在前</p>{% else %}
     <h1>今天吃什么<span>？</span></h1>
     <p>已记录 <strong>{{ stores }}</strong> 家餐厅<i></i><strong>{{ count }}</strong> 条评价</p>{% endif %}
   </div>
+  {% if critiques %}{% include "critique.html" %}{% endif %}
   <img src="{% static 'feast.svg' %}" alt="">
 </section>
 <form id="filters" class="toolbar flex items-center justify-between gap-3">

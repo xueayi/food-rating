@@ -2,9 +2,14 @@ from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import path
 
-from ratings import views
+from ratings import model_settings, views
 
 urlpatterns = [
+    path(
+        "admin/ai-model/",
+        admin.site.admin_view(model_settings.settings_view),
+        name="model_settings",
+    ),
     path("admin/", admin.site.urls),
     path(
         "login/",
