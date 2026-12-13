@@ -5,7 +5,7 @@
     <a class="avatar" href="{% url 'member' r.user_id %}">{{ r.user.username|first|upper }}</a>
     <div class="min-w-0 grow">
       <a class="block truncate" href="{% url 'member' r.user_id %}"><b>{{ r.user.username }}</b></a>
-      <a class="muted" href="{% if r.dish_id %}/dish/{{ r.dish_id }}/{% else %}/restaurant/{{ r.restaurant_id }}/{% endif %}">{{ r.restaurant }} · {{ r.dish|default:'餐厅整体' }}</a>
+      <a class="muted" href="{% if r.dish_id %}/dish/{{ r.dish_id }}/{% else %}/restaurant/{{ r.restaurant_id }}/{% endif %}">{{ r.restaurant.title }}{% if r.dish_id %} · {{ r.dish }}{% else %} · 餐厅整体{% endif %}</a> <small class="tag kind {{ r.restaurant.kind }}">{{ r.restaurant.get_kind_display }}</small>
     </div>
     {% if r.recommend == True %}<small class="tag up">推荐</small>{% elif r.recommend == False %}<small class="tag down">不推荐</small>{% endif %}
     <span class="score"><svg class="icon"><use href="#star"/></svg>{{ r.score }}</span>

@@ -42,7 +42,8 @@
         <b class="place" data-rank="{{ forloop.counter }}">{{ forloop.counter }}</b>
         <div class="min-w-0">
           <strong>{{ row.target.title|default:row.target }}</strong>
-          <small>{% if is_dish %}{{ row.shop }}{% else %}{{ row.shop.get_kind_display }}{% endif %}</small>
+          {% if is_dish %}<small>{{ row.shop.title }}</small>{% endif %}
+          <span class="tag kind {{ row.shop.kind }}">{{ row.shop.get_kind_display }}</span>
           <div class="scale"><span style="width:{{ row.width|floatformat:'4u' }}%"></span><b style="left:{{ row.marker|floatformat:'4u' }}%"></b></div>
           <small>{{ row.n }} 人评分{% if row.spread != None %} · 标准差 {{ row.spread|floatformat:2 }}{% endif %}</small>
         </div>

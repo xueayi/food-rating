@@ -330,7 +330,10 @@ class FoodTests(TestCase):
         self.assertEqual(
             self.client.get("/?kind=nearby&q=微辣").context["page"][0]["display"], 9
         )
-        self.assertContains(self.client.get("/?tab=timeline&q=%23微辣"), "山居 · 周边")
+        self.assertContains(
+            self.client.get("/?tab=timeline&q=%23微辣"),
+            '<b>山居</b> · 豆腐 <small class="tag kind nearby">周边</small>',
+        )
 
     def test_edit_shop_identity(self):
         shop = Restaurant.objects.create(name="山居", kind="nearby")
