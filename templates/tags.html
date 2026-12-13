@@ -1,0 +1,1 @@
+{% if r.tags %}<div class="tag-list">{% for label in r.tags %}<a href="/?tab=timeline&amp;q=%23{{ label|urlencode }}">#{{ label }}</a>{% endfor %}</div>{% endif %}

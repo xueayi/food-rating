@@ -8,6 +8,8 @@ from django.dispatch import receiver
 
 
 class Restaurant(models.Model):
+    TYPES = (("company", "公司"), ("nearby", "周边"))
+    kind = models.CharField("店铺类型", choices=TYPES, max_length=10, default="company")
     name = models.CharField("店名", max_length=100)
     branch = models.CharField("分店", max_length=60, blank=True)
     address = models.CharField("地址", max_length=200, blank=True)
@@ -19,11 +21,17 @@ class Restaurant(models.Model):
     class Meta:
         verbose_name = verbose_name_plural = "餐厅"
         constraints = (
-            models.UniqueConstraint(fields=["name", "branch"], name="unique_branch"),
+            models.UniqueConstraint(
+                fields=["name", "branch", "kind"], name="unique_shop_kind"
+            ),
         )
 
-    def __str__(self):
+    @property
+    def title(self):
         return f"{self.name}（{self.branch}）" if self.branch else self.name
+
+    def __str__(self):
+        return f"{self.title} · {self.get_kind_display()}"
 
 
 class Dish(models.Model):
@@ -63,6 +71,7 @@ class Rating(models.Model):
     dish = models.ForeignKey(
         Dish, null=True, blank=True, on_delete=models.CASCADE, related_name="ratings"
     )
+    tags = models.JSONField(default=list, blank=True)
     score = models.DecimalField(
         max_digits=3,
         decimal_places=1,
@@ -100,8 +109,26 @@ class Rating(models.Model):
             raise ValidationError("菜品不属于这家餐厅。")
 
 
+class Post(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    comment = models.TextField(blank=True, max_length=2000)
+    icon = models.CharField(max_length=12, choices=Rating.ICONS, blank=True)
+    tags = models.JSONField(default=list, blank=True)
+    location = models.CharField(max_length=80, blank=True)
+    updated = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "动态"
+        ordering = ("-updated", "-pk")
+
+
 class RatingImage(models.Model):
-    rating = models.ForeignKey(Rating, on_delete=models.CASCADE, related_name="photos")
+    post = models.ForeignKey(
+        Post, null=True, on_delete=models.CASCADE, related_name="photos"
+    )
+    rating = models.ForeignKey(
+        Rating, null=True, on_delete=models.CASCADE, related_name="photos"
+    )
     full = models.FileField()
     thumb = models.FileField()
     position = models.PositiveSmallIntegerField()
@@ -109,6 +136,13 @@ class RatingImage(models.Model):
 
     class Meta:
         ordering = ("position", "id")
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(post__isnull=True, rating__isnull=False)
+                | Q(post__isnull=False, rating__isnull=True),
+                name="one_photo_parent",
+            ),
+        )
 
 
 @receiver(post_delete, sender=RatingImage)

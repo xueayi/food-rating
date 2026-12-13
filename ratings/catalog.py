@@ -40,6 +40,8 @@ def summarize(target, reviews, is_dish=False):
         "latest": reviews[0].updated if reviews else None,
         "up": sum(r.recommend is True for r in direct),
         "down": sum(r.recommend is False for r in direct),
+        "dish_up": sum(r.recommend is True for r in reviews if r.dish_id),
+        "dish_down": sum(r.recommend is False for r in reviews if r.dish_id),
         "icon": next((r.icon for r in direct if r.icon), ""),
         "cover": max(images, key=lambda p: p.created, default=None),
         "color": target.pk % 6,
@@ -59,12 +61,13 @@ def cards(reviews, is_dish=False, search="", vote="", order="high"):
             search.casefold() in s.casefold()
             for s in [
                 str(items[0].restaurant),
+                *("#" + t for r in items for t in r.tags),
                 *(r.dish.name for r in items if r.dish_id),
             ]
         ):
             continue
         card = summarize(target, items, is_dish)
-        if vote in ("up", "down") and not card[vote]:
+        if vote in ("up", "down") and not (card[vote] or card["dish_" + vote]):
             continue
         result.append(card)
     key = {"new": "latest", "count": "count"}.get(order, "score")

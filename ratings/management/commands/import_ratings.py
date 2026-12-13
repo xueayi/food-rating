@@ -88,7 +88,7 @@ class Command(BaseCommand):
             for name, items, note, avoid, verified in records:
                 checked += verified
                 shop, new = Restaurant.objects.get_or_create(
-                    name=name, branch="", defaults={"creator": user}
+                    name=name, branch="", kind="company", defaults={"creator": user}
                 )
                 stores += new
                 for dish, score in items:

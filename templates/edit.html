@@ -1,18 +1,29 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}写评价{% endblock %}
+{% block title %}{% if post_mode %}发布动态{% else %}写评价{% endif %}{% endblock %}
 {% block layout %}narrow{% endblock %}
 {% block content %}
 <a href="/" class="row back">← 返回首页</a>
 <form id="editor" class="panel form" method="post" enctype="multipart/form-data" {% if locked %}data-locked="1"{% endif %}>
-  <h1>{% if current %}编辑评价{% else %}创建评价{% endif %}</h1>
+  {% if not locked %}<nav class="tabs switch flex" aria-label="发布方式">
+    <a href="/new/" {% if not post_mode %}aria-current="page"{% endif %}>评分</a>
+    <a href="/new/?mode=post" {% if post_mode %}aria-current="page"{% endif %}>动态</a>
+  </nav>{% endif %}
+  <h1>{% if post_mode %}发布动态{% elif current %}编辑评价{% else %}创建评价{% endif %}</h1>
   {% csrf_token %}
   <input type="hidden" name="current" value="{{ current.pk|default:'' }}">
   {% for field,errors in form.errors.items %}{{ errors }}{% endfor %}
+  {% if not post_mode %}
   <label class="field">餐厅 <em>*</em>
-    <input required name="restaurant" list="shops" autocomplete="off" value="{{ form.restaurant.value|default:'' }}" placeholder="搜索或输入新餐厅名称" maxlength="162" {% if locked %}readonly{% endif %}>
+    <input required name="restaurant" list="shops" autocomplete="off" value="{{ form.restaurant.value|default:'' }}" placeholder="搜索或输入新餐厅名称" maxlength="180" {% if locked %}readonly{% endif %}>
   </label>
   <datalist id="shops">{% for shop in shops %}<option value="{{ shop }}"></option>{% endfor %}</datalist>
+  <fieldset id="kinds" {% if locked or form.restaurant.value %}hidden{% endif %}>
+    <legend>店铺类型 <small>新建同名店时，输入店名后选择类型</small></legend>
+    <div class="flex gap-3 mt-2">{% for key,name in kinds %}
+    <label class="choice"><input type="radio" name="kind" value="{{ key }}" {% if form.kind.value == key or not form.kind.value and key == "company" %}checked{% endif %}>{{ name }}</label>
+    {% endfor %}</div>
+  </fieldset>
   <label class="field">菜品 <small>选填</small>
     <input name="dish" list="dishes" autocomplete="off" value="{{ form.dish.value|default:'' }}" placeholder="留空则直接给餐厅打分" maxlength="120" {% if locked %}readonly{% endif %}>
   </label>
@@ -33,9 +44,14 @@
       <button type="button" class="choice down" data-vote="down"><svg class="icon rotate-180"><use href="#like"/></svg>不推荐</button>
     </div>
   </fieldset>
-  <label class="field">评论 <small>选填</small>
-    <textarea name="comment" rows="3" placeholder="口味、分量、下次还想点什么…" maxlength="2000">{{ form.comment.value|default:'' }}</textarea>
+  {% endif %}
+  <label class="field">{% if post_mode %}分享日常{% else %}评论 <small>选填</small>{% endif %}
+    <textarea name="comment" rows="3" placeholder="{% if post_mode %}今天有什么好吃的？{% else %}口味、分量、下次还想点什么…{% endif %}" maxlength="2000">{{ form.comment.value|default:'' }}</textarea>
   </label>
+  <label class="field" id="tags" {% if not post_mode and not form.dish.value %}hidden{% endif %}>{% if not post_mode %}菜品{% endif %}标签 <small>选填 · 空格或逗号分隔</small>
+    <input name="tags" maxlength="200" placeholder="午餐、微辣、值得再吃" value="{{ form.tags.value|default:'' }}">
+  </label>
+  {% if post_mode %}<label class="field">地点 <small>选填 · 手动填写</small><input name="location" maxlength="80" placeholder="例如：楼下的小花园" value="{{ form.location.value|default:'' }}"></label>{% endif %}
   <div>
     图片 <small>选填 · 最多 3 张</small>
     <div id="previews" class="flex items-center gap-3 mt-3">
@@ -47,7 +63,7 @@
     <p id="upload-hint" role="status" class="muted"></p>
   </div>
   <fieldset id="icon-options">
-    <legend>无图图标 <small>选填</small></legend>
+    <legend>{% if post_mode %}动态图标{% else %}无图图标{% endif %} <small>选填</small></legend>
     <div class="icon-options">
       <label><input type="radio" class="sr-only" name="icon" value="" {% if not form.icon.value %}checked{% endif %}>自动</label>
       {% for key,label in icons %}
@@ -56,7 +72,7 @@
     </div>
   </fieldset>
   <p class="errorlist" role="alert" id="error"></p>
-  <button class="primary">保存评价</button>
+  <button class="primary">{% if post_mode %}发布动态{% else %}保存评价{% endif %}</button>
 </form>
 <script defer src="{% static 'editor.js' %}"></script>
 {% endblock %}

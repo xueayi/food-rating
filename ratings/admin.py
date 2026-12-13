@@ -1,10 +1,11 @@
 from django.contrib import admin
 
-from .models import Dish, Rating, Restaurant
+from .models import Dish, Post, Rating, Restaurant
 
 
 @admin.register(Restaurant)
 class RestaurantAdmin(admin.ModelAdmin):
+    list_filter = ("kind",)
     search_fields = (
         "name",
         "branch",
@@ -12,6 +13,7 @@ class RestaurantAdmin(admin.ModelAdmin):
     list_display = (
         "name",
         "branch",
+        "kind",
         "address",
         "category",
     )
@@ -64,3 +66,15 @@ class RatingAdmin(admin.ModelAdmin):
             self.log_change(request, review, "清除文字评论")
         count = queryset.exclude(comment="").update(comment="")
         self.message_user(request, f"已清除 {count} 条文字评论")
+
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+    list_display = ("user", "comment", "updated")
+    search_fields = ("user__username", "comment")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

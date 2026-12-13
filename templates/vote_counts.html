@@ -1,0 +1,4 @@
+<span class="vote-counts">{{ label }}
+  {% if up %}<span class="up" title="{{ up }} {{ unit }}推荐"><svg class="icon" aria-hidden="true"><use href="#like"/></svg>{{ up }}<span class="sr-only"> {{ unit }}推荐</span></span>{% endif %}
+  {% if down %}<span class="down" title="{{ down }} {{ unit }}不推荐"><svg class="icon rotate-180" aria-hidden="true"><use href="#like"/></svg>{{ down }}<span class="sr-only"> {{ unit }}不推荐</span></span>{% endif %}
+</span>

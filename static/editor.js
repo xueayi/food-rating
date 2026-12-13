@@ -8,10 +8,22 @@ const preview = $('#previews');
 const error = $('#error');
 let images = [...preview.querySelectorAll('[data-id]')].map(el => ({id: Number(el.dataset.id)}));
 let removed = [], entries = {}, serial = 0, loading = false, busy = false;
-let selected = [restaurant.value.trim(), dish.value.trim()];
+const rating = !!restaurant;
+const submitLabel=submit.textContent;
+const shopKey=()=> {
+  const raw=restaurant.value.trim();
+  const labels=[...$('#shops').options].map(o=>o.value);
+  const exact=labels.includes(raw);
+  $('#kinds').hidden=exact || !!editor.dataset.locked;
+  $('#kinds').disabled=exact || !!editor.dataset.locked;
+  return exact ? raw : raw + ' · ' + (editor.elements.kind.value==='nearby' ? '周边' : '公司');
+};
+let selected = rating ? [shopKey(), dish.value.trim()] : [];
 const update = () => { submit.disabled = loading || busy; };
 
 function sync() {
+  if (!rating) return;
+  $('#tags').hidden=!dish.value.trim();
   slider.value = score.value;
   slider.style.setProperty('--pct', Number(slider.value)*10 + '%');
   for (const btn of editor.querySelectorAll('[data-vote]'))
@@ -19,6 +31,7 @@ function sync() {
   $('#hint').textContent = current.value ? '已载入你的原评价，保存后将更新。' :
     (dish.value.trim() ? '这条评价将计入菜品评分。' : '餐厅评分优先于菜品均分');
 }
+if (rating) {
 slider.oninput = () => {score.value = Number(slider.value).toFixed(1); sync();};
 score.oninput = sync;
 editor.querySelectorAll('[data-point]').forEach(btn => btn.onclick = () => {
@@ -28,6 +41,7 @@ editor.querySelectorAll('[data-vote]').forEach(btn => btn.onclick = () => {
   vote.value = vote.value === btn.dataset.vote ? '' : btn.dataset.vote; sync();
 });
 
+}
 function renderPhotos() {
   preview.querySelectorAll('div').forEach(el => el.remove());
   images.forEach((item, index) => {
@@ -47,11 +61,11 @@ function renderPhotos() {
     preview.append(div);
   });
   $('#photo-actions').hidden = images.length >= 3;
-  $('#icon-options').hidden = images.length > 0;
+  $('#icon-options').hidden = rating && images.length > 0;
 }
 
 function loadTarget() {
-  const next = [restaurant.value.trim(),dish.value.trim()];
+  const next = [shopKey(),dish.value.trim()];
   if (selected[0] === next[0] && selected[1] === next[1]) return;
   selected = next;
   const record = Object.hasOwn(entries,next[1]) ? entries[next[1]] : null;
@@ -59,6 +73,7 @@ function loadTarget() {
     current.value = record?.pk || '';
     editor.elements.icon.value = record?.icon || '';
     score.value = record?.score || '7.0';
+    editor.elements.tags.value = (record?.tags || []).join(' ');
     comment.value = record?.comment || '';
     vote.value = record?.vote || '';
     images.filter(i => i.url).forEach(i => URL.revokeObjectURL(i.url));
@@ -71,7 +86,7 @@ function loadTarget() {
 async function refresh() {
   const id = ++serial;
   loading = true; update();
-  const name = restaurant.value.trim();
+  const name = shopKey();
   try {
     const matched = [...document.querySelector('#shops').options].some(o => o.value === name);
     const data = matched ? await (await fetch('/options/?shop='+encodeURIComponent(name))).json()
@@ -87,7 +102,8 @@ async function refresh() {
     if (serial === id) {loading = false; update();}
   }
 }
-if (!editor.dataset.locked) {
+if (rating && !editor.dataset.locked) {
+  $('#kinds').onchange=()=>{dish.value=''; refresh();};
   restaurant.oninput = () => {dish.value = ''; refresh();};
   dish.oninput = () => {if (!loading) loadTarget();};
   refresh();
@@ -113,7 +129,7 @@ async function resize(file) {
 picker.onchange = async () => {
   const files = [...picker.files];
   picker.value = '';
-  if (images.length + files.length > 3) {error.textContent = '每条评价最多放 3 张图片。'; return;}
+  if (images.length + files.length > 3) {error.textContent = '每条最多放 3 张图片。'; return;}
   error.textContent = ''; busy = true; update();
   const target = selected;
   picker.disabled = true;
@@ -149,5 +165,5 @@ editor.onsubmit = async e => {
     error.textContent = [...result.querySelectorAll('.errorlist li')].map(el => el.textContent).join(' ') ||
       '保存失败，请检查图片大小或重新登录。';
   } catch {error.textContent = '网络连接失败，内容已保留，请重试。';}
-  finally {busy=false; update(); submit.textContent='保存评价';}
+  finally {busy=false; update(); submit.textContent=submitLabel;}
 };

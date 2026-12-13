@@ -16,7 +16,7 @@ from PIL import Image
 from .catalog import cards, reviews_for
 from .images import compress
 from .management.commands.backup import backup
-from .models import Dish, Rating, RatingImage, Restaurant
+from .models import Dish, Post, Rating, RatingImage, Restaurant
 
 
 def upload(kind="JPEG", size=(50, 50), orientation=1):
@@ -125,7 +125,10 @@ class FoodTests(TestCase):
         self.assertContains(self.client.get("/?q=豆腐"), "山居")
         self.assertNotContains(self.client.get(f"/?person={self.b.pk}&q=豆腐"), "山居")
         self.assertContains(self.client.get("/"), "4.0")
-        self.assertNotContains(self.client.get("/?person=&tab=dish&vote=down"), "豆腐")
+        self.assertContains(self.client.get("/?person=&tab=timeline"), "豆腐")
+        self.assertNotContains(
+            self.client.get(f"/?person={self.b.pk}&tab=timeline"), "豆腐"
+        )
         self.assertContains(self.client.get("/?vote=down"), "山居")
 
     def test_photo_formats(self):
@@ -148,6 +151,7 @@ class FoodTests(TestCase):
         }
         self.assertEqual(self.client.post("/new/", data).status_code, 302)
         r = Rating.objects.get()
+        data["restaurant"] = str(r.restaurant)
         self.assertEqual(r.photos.count(), 3)
         photo = r.photos.first()
         self.assertEqual(
@@ -244,7 +248,7 @@ class FoodTests(TestCase):
         self.assertContains(self.client.get(f"/dish/{self.d1.pk}/"), food_url)
         self.assertEqual(
             self.client.post(
-                store_url, {"name": "新店", "creator": self.b.pk}
+                store_url, {"name": "新店", "kind": "company", "creator": self.b.pk}
             ).status_code,
             302,
         )
@@ -267,9 +271,9 @@ class FoodTests(TestCase):
         self.assertEqual(self.client.post("/new/", payload).status_code, 302)
         self.assertContains(self.client.get("/"), 'href="#fish"')
         self.assertEqual(
-            self.client.get("/options/", {"shop": "山居"}).json()["existing"][""][
-                "icon"
-            ],
+            self.client.get("/options/", {"shop": str(self.shop)}).json()["existing"][
+                ""
+            ]["icon"],
             "fish",
         )
         review = Rating.objects.get()
@@ -306,3 +310,69 @@ class FoodTests(TestCase):
             response = self.client.get("/login/", **{**edge, **modified})
             self.assertEqual(response.status_code, 301)
             self.assertEqual(response.url, "https://food.example.org/login/")
+
+    def test_same_name_different_kind(self):
+        self.add(self.a, None, 0)
+        data = {
+            "restaurant": "山居",
+            "kind": "nearby",
+            "dish": "豆腐",
+            "tags": "#微辣，微辣 午餐",
+            "score": "9",
+        }
+        self.assertEqual(self.client.post("/new/", data).status_code, 302)
+        review = Rating.objects.get(restaurant__kind="nearby")
+        self.assertEqual(review.tags, ["微辣", "午餐"])
+        self.assertNotEqual(review.dish, self.d1)
+        self.assertEqual(
+            self.client.get("/?kind=company").context["page"][0]["display"], 0
+        )
+        self.assertEqual(
+            self.client.get("/?kind=nearby&q=微辣").context["page"][0]["display"], 9
+        )
+        self.assertContains(self.client.get("/?tab=timeline&q=%23微辣"), "山居 · 周边")
+
+    def test_post_visibility_and_cleanup(self):
+        self.add(self.b, None, 3)
+        self.assertEqual(self.client.post("/new/?mode=post", {}).status_code, 200)
+        self.assertFalse(Post.objects.exists())
+        self.assertEqual(
+            self.client.post(
+                "/new/?mode=post",
+                {"comment": "雨天", "photos": upload(), "location": "河边"},
+            ).status_code,
+            302,
+        )
+        post = Post.objects.get()
+        image = post.photos.get()
+        self.assertEqual(self.client.get("/?tab=timeline").context["page"][0], post)
+        self.assertEqual(
+            self.client.get("/?tab=timeline&q=河边").context["page"][0], post
+        )
+        self.assertNotContains(
+            self.client.get(f"/?tab=timeline&person={self.b.pk}"), "雨天"
+        )
+        self.assertEqual(Rating.objects.count(), 1)
+        self.client.force_login(self.b)
+        url = f"/post/{post.pk}/delete/"
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.client.force_login(self.a)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post(url).status_code, 302)
+        self.assertFalse(Path(image.thumb.path).exists())
+        self.assertFalse(Path(image.full.path).exists())
+
+    def test_home_shows_vote_totals_and_short_dish_preview(self):
+        self.add(self.a, Dish.objects.create(name="凉粉", restaurant=self.shop), 6)
+        self.add(self.a, None, 7, False)
+        self.add(self.a, self.d1, 8, True)
+        self.add(self.a, self.d2, 9, True)
+        self.add(self.b, self.d1, 4, False)
+        page = self.client.get("/?vote=up&kind=company")
+        self.assertContains(page, "1 人不推荐")
+        self.assertContains(page, "2 票推荐")
+        self.assertContains(page, "1 票不推荐")
+        self.assertContains(page, "豆腐、虾")
+        self.assertContains(page, "等 3 道")
+        self.assertNotContains(page, "凉粉")
+        self.assertNotContains(self.client.get(f"/?person={self.b.pk}"), "2 票推荐")

@@ -18,7 +18,7 @@
     <a href="/" class="brand flex items-center"><img src="{% static 'bowl.svg' %}" alt="" width="40" height="40">食记</a>
     {% block search %}{% endblock %}
     {% if user.is_authenticated %}
-      <a href="/me/" class="account flex items-center gap-2" aria-label="个人中心"><span class="avatar">{{ user.username|first|upper }}</span><b class="truncate">{{ user.username }}</b><svg class="icon"><use href="#chev"/></svg></a>
+      <a href="/me/" class="account flex items-center gap-2" aria-label="个人中心"><span class="avatar">{{ user.username|first|upper }}</span><b class="truncate">{{ user.username }}</b></a>
     {% endif %}
   </div>
 </header>

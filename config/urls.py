@@ -34,6 +34,7 @@ urlpatterns = [
     ),
     path("dish/<int:pk>/", views.detail, {"kind": "dish"}, name="dish"),
     path("me/", views.profile, name="profile"),
+    path("post/<int:pk>/delete/", views.delete_post, name="delete_post"),
     path("new/", views.edit, name="create"),
     path("edit/<int:pk>/", views.edit, name="edit"),
     path("delete/<int:pk>/", views.delete, name="delete"),

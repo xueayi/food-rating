@@ -1,2 +1,2 @@
 <input type="hidden" name="person" value="{{ person.pk|default:'' }}">
-<button class="pick person" id="choose" type="button" aria-haspopup="dialog"><svg class="icon"><use href="#users"/></svg><span class="truncate">{% if not person %}综合评分{% elif person == user %}我的评分{% else %}{{ person.username }}{% endif %}</span><svg class="icon"><use href="#chev"/></svg></button>
+<button class="pick person" id="choose" type="button" aria-haspopup="dialog"><svg class="icon"><use href="#users"/></svg><span class="truncate">{% if not person %}{% if timeline %}全部成员{% else %}综合评分{% endif %}{% elif person == user %}{% if timeline %}我的动态{% else %}我的评分{% endif %}{% else %}{{ person.username }}{% endif %}</span><svg class="icon"><use href="#chev"/></svg></button>

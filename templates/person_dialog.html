@@ -1,6 +1,6 @@
 <dialog id="people" class="panel">
-  <div class="flex items-center justify-between"><h2>选择评分视角</h2><button class="close" data-close aria-label="关闭">×</button></div>
+  <div class="flex items-center justify-between"><h2>{% if timeline %}选择成员{% else %}选择评分视角{% endif %}</h2><button class="close" data-close aria-label="关闭">×</button></div>
   <label class="search"><svg class="icon"><use href="#search"/></svg><input name="q" autocomplete="off" type="search" placeholder="搜索用户名" hx-get="/people/" hx-trigger="input changed delay:250ms, refresh" hx-target="#names" hx-sync="this:replace"></label>
-  <button class="option" data-person="">综合评分</button><button class="option" data-person="{{ user.pk }}">我的评分</button>
+  <button class="option" data-person="">{% if timeline %}全部成员{% else %}综合评分{% endif %}</button><button class="option" data-person="{{ user.pk }}">{% if timeline %}我的动态{% else %}我的评分{% endif %}</button>
   <div id="names"></div>
 </dialog>

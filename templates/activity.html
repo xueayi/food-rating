@@ -1,0 +1,24 @@
+{% load food %}
+<article class="panel activity">
+  <header class="flex items-center gap-3">
+    <span class="avatar">{{ r.user.username|first|upper }}</span>
+    <div class="grow min-w-0"><strong class="block truncate">{{ r.user.username }}</strong>
+      <time class="muted">{{ r.updated|date:"Y/m/d H:i" }}</time>
+    </div>
+    {% if r.icon %}<span class="tile t0"><svg aria-label="{{ r.get_icon_display }}"><use href="#{{ r.icon }}"/></svg></span>{% endif %}
+    {% if r.restaurant_id %}<span class="score"><svg class="icon"><use href="#star"/></svg>{{ r.score }}</span>{% endif %}
+  </header>
+  {% if r.restaurant_id %}
+    <a class="activity-target" href="/restaurant/{{ r.restaurant_id }}/">
+      <b>{{ r.restaurant }}</b>{% if r.dish_id %} · {{ r.dish }}{% endif %}
+      {% if r.recommend == True %}<small class="tag up">推荐</small>{% elif r.recommend == False %}<small class="tag down">不推荐</small>{% endif %}
+    </a>
+  {% endif %}
+  {% if r.comment %}<p class="whitespace-pre-wrap mt-3">{{ r.comment }}</p>{% endif %}
+  {% if r.photos.all %}<div class="photo-grid">{% for photo in r.photos.all %}
+    <button type="button" data-photo="{{ photo.pk }}"><img loading="lazy" src="/photo/{{ photo.pk }}/thumb/" alt="查看第 {{ forloop.counter }} 张配图"></button>
+  {% endfor %}</div>{% endif %}
+  {% include 'tags.html' %}
+  {% if r.location %}<p class="muted mt-3">地点 · {{ r.location }}</p>{% endif %}
+  {% if own %}<form method="post" class="muted mt-3" data-confirm="删除这条动态和配图？" action="{% url 'delete_post' r.pk %}">{% csrf_token %}<button>删除动态</button></form>{% endif %}
+</article>

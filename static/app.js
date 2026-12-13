@@ -56,3 +56,15 @@ if (filters) {
     filters.requestSubmit();
   });
 }
+
+const stream = document.querySelector('.waterfall');
+if (stream?.querySelector('article') && window.ResizeObserver) {
+  const sizeCards = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const height = entry.target.getBoundingClientRect().height;
+      entry.target.style.gridRowEnd = 'span ' + Math.ceil(height + 16);
+    }
+    stream.classList.add('packed');
+  });
+  stream.querySelectorAll('article').forEach(item => sizeCards.observe(item));
+}

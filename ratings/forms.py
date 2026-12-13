@@ -1,9 +1,11 @@
+import re
+
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.utils.crypto import constant_time_compare
 
-from .models import Rating
+from .models import Rating, Restaurant
 
 
 class RegisterForm(UserCreationForm):
@@ -20,17 +22,36 @@ class RegisterForm(UserCreationForm):
         return self.cleaned_data["invite"]
 
 
-class ReviewForm(forms.Form):
-    restaurant = forms.CharField(max_length=162, label="餐厅")
+class ContentForm(forms.Form):
+    tags = forms.CharField(required=False, max_length=200, label="标签")
+    comment = forms.CharField(label="内容", required=False, max_length=2000)
+    icon = forms.ChoiceField(choices=Rating.ICONS, required=False)
+
+    def clean_tags(self):
+        tags = list(
+            dict.fromkeys(
+                t for t in re.split(r"[，,、#＃\s]+", self.cleaned_data["tags"]) if t
+            )
+        )
+        if len(tags) > 8 or any(len(t) > 20 for t in tags):
+            raise forms.ValidationError("最多 8 个标签，每个不超过 20 字。")
+        return tags
+
+
+class PostForm(ContentForm):
+    location = forms.CharField(label="地点", required=False, max_length=80)
+
+
+class ReviewForm(ContentForm):
+    kind = forms.ChoiceField(choices=Restaurant.TYPES, required=False)
+    restaurant = forms.CharField(max_length=180, label="餐厅")
     dish = forms.CharField(required=False, max_length=120, label="菜品")
     score = Rating._meta.get_field("score").formfield(
         min_value=0, max_value=10, label="评分"
     )
-    icon = forms.ChoiceField(choices=Rating.ICONS, required=False)
     vote = forms.ChoiceField(
         choices=[("up", "推荐"), ("down", "不推荐")], required=False
     )
-    comment = forms.CharField(label="评论", required=False, max_length=2000)
     remove = forms.TypedMultipleChoiceField(required=False, coerce=int)
 
     def __init__(self, *args, review=None, **kwargs):

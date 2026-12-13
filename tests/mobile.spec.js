@@ -71,9 +71,27 @@ test('手机评价、切换打分人、改分和图片', async({page}) => {
   await page.goto('/');
   await page.selectOption('[name=vote]','down');
   await expect(page.locator('.card')).toHaveCount(1);
-  await page.click('[data-tab=dish]');
+  await page.selectOption('[name=kind]','nearby');
   await expect(page.locator('.card')).toHaveCount(0);
-  await page.selectOption('[name=vote]','up');
+  await page.selectOption('[name=kind]','company');
+  await expect(page.locator('.card')).toHaveCount(1);
+  await page.click('[data-tab=timeline]');
+  await expect(page.locator('.activity')).toHaveCount(2);
+  await page.click('.fab');
+  await page.click('a[href="/new/?mode=post"]');
+  await expect(page.locator('#score')).toHaveCount(0);
+  await page.fill('textarea','午后散步');
+  await page.fill('[name=tags]','小吃 下午茶');
+  await page.fill('[name=location]','公园');
+  await page.locator('label[title="鱼"]').click();
+  await page.setInputFiles('input[multiple]',{name:'pic.png',mimeType:'image/png',buffer:image});
+  await page.click('.primary');
+  await expect(page.locator('.activity')).toHaveCount(3);
+  await expect(page.locator('.activity').first()).toContainText('午后散步');
+  await page.click('.activity [data-photo]');
+  await expect(page.locator('#lightbox img')).toBeVisible();
+  await page.click('#lightbox .close');
+  await page.click('[data-tab=shop]');
   await expect(page.locator('.card')).toHaveCount(1);
   await page.click('.account');
   await page.getByText('退出登录').click();
@@ -94,4 +112,36 @@ test('手机评价、切换打分人、改分和图片', async({page}) => {
   await page.click('[data-person=""]');
   await expect(page.locator('.intro .score')).toHaveText('3.0');
   expect(errors).toEqual([]);
+});
+
+test('筛选图标对齐，同名店按类型区分', async({page})=>{
+  await register(page,'小白');
+  for (const width of [320,390,1280]) {
+    await page.setViewportSize({width,height:844});
+    await expect(page.locator('.account svg')).toHaveCount(0);
+    const offsets=await page.locator('.tools .pick').evaluateAll(items=>items.map(item=>{
+      const icon=item.querySelector('svg').getBoundingClientRect();
+      return icon.width ? icon.left-item.getBoundingClientRect().left : -1;
+    }));
+    expect(offsets).toHaveLength(4);
+    expect(offsets[0]).toBeGreaterThan(0);
+    expect(new Set(offsets).size).toBe(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  for (const kind of ['company','nearby']) {
+    await page.click('.fab');
+    await page.fill('[name=restaurant]','同名店');
+    await page.check('[name=kind][value='+kind+']');
+    await page.fill('[name=dish]','春卷');
+    await page.fill('[name=tags]',kind);
+    await page.click('.primary');
+    await expect(page.locator('.intro')).toBeVisible();
+    await page.goto('/');
+  }
+  await page.click('.fab');
+  await page.fill('[name=restaurant]','同名店 · 周边');
+  await expect(page.locator('#kinds')).toBeHidden();
+  await page.fill('[name=dish]','春卷');
+  await expect(page.locator('[name=tags]')).toHaveValue('nearby');
 });

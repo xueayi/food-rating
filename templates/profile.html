@@ -12,6 +12,8 @@
     <form method="post" action="/logout/">{% csrf_token %}<button>退出登录</button></form>
   </div>
 </section>
+{% if posts %}<h2 class="section-title">我的动态</h2>
+<div class="grid gap-3">{% for r in posts %}{% include "activity.html" with own=True %}{% endfor %}</div>{% endif %}
 <h2 class="section-title">我的评价 <small>{{ reviews|length }}</small></h2>
 {% include 'reviews.html' %}
 <a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>

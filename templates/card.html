@@ -4,15 +4,38 @@
     {% if card.cover %}<img class="tile" loading="lazy" src="/photo/{{ card.cover.pk }}/thumb/" alt="{{ card.target }}">
     {% else %}<div class="tile t{{ card.color }}"><svg aria-hidden="true"><use href="#{{ card|symbol }}"/></svg></div>{% endif %}
     <div class="min-w-0 grow">
-      <h3 class="truncate">{{ card.target }}</h3>
-      <p class="truncate">{% if card.is_dish %}{{ card.restaurant }}{% elif card.dishes %}{{ card.dishes|slice:":2"|join:"、" }}{% else %}餐厅整体评价{% endif %}</p>
+      {% if card.is_dish %}
+        <h3 class="truncate">{{ card.target }}</h3>
+        <p class="truncate">{{ card.restaurant }}</p>
+      {% else %}
+        <div class="flex items-center gap-2">
+          <h3 class="truncate">{{ card.target.title }}</h3>
+          <small class="tag kind {{ card.target.kind }}">{{ card.target.get_kind_display }}</small>
+        </div>
+        <p class="flex gap-1">
+          <span class="truncate">{{ card.dishes|slice:":2"|join:"、"|default:"餐厅整体评价" }}</span>
+          {% if card.dishes|length > 2 %}<span class="shrink-0">等 {{ card.dishes|length }} 道</span>{% endif %}
+        </p>
+      {% endif %}
     </div>
     <span class="score"><svg class="icon"><use href="#star"/></svg>{{ card.display }}</span>
   </div>
+  {% if card.is_dish %}
   <div class="meta flex items-center">
     <svg class="icon"><use href="#users"/></svg>{{ card.count }} 人评分
-    {% if not card.is_dish and card.dishes %}<i></i>{{ card.dishes|length }} 道菜{% endif %}
     <span class="grow"></span>{% include 'votes.html' %}
     <svg class="icon arrow"><use href="#chev"/></svg>
   </div>
+  {% else %}
+  <div class="meta intentions flex items-center">
+    <span class="flex items-center gap-1"><svg class="icon"><use href="#users"/></svg>{{ card.count }} 人评分</span>
+    <span class="grow"></span>
+    {% if card.up or card.down %}
+      {% include 'vote_counts.html' with label="店铺" up=card.up down=card.down unit="人" %}
+    {% endif %}
+    {% if card.dish_up or card.dish_down %}
+      {% include 'vote_counts.html' with label="菜品" up=card.dish_up down=card.dish_down unit="票" %}
+    {% endif %}
+  </div>
+  {% endif %}
 </a>
