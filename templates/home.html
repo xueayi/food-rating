@@ -25,12 +25,6 @@
       <svg class="icon"><use href="#store"/></svg>
       <select name="kind" aria-label="店铺类型"><option value="">全部类型</option><option value="company" {% if kind == "company" %}selected{% endif %}>公司</option><option value="nearby" {% if kind == "nearby" %}selected{% endif %}>周边</option></select><svg class="icon"><use href="#chev"/></svg></label>
     <label class="pick">
-      <svg class="icon"><use href="#like"/></svg>
-      <select aria-label="推荐状态" name="vote">
-        <option value="">全部意向</option><option value="up" {% if vote == 'up' %}selected{% endif %}>推荐</option><option value="down" {% if vote == 'down' %}selected{% endif %}>不推荐</option>
-      </select><svg class="icon"><use href="#chev"/></svg>
-    </label>
-    <label class="pick">
       <svg class="icon"><use href="#sort"/></svg>
       <select aria-label="排序" name="order">
         <option value="high">评分最高</option><option value="low" {% if order == 'low' %}selected{% endif %}>评分最低</option>
@@ -41,7 +35,7 @@
   </div>
 </form>
 {% if timeline %}{% include 'person_dialog.html' %}{% endif %}
-{% if q or vote or person or kind %}<div class="summary flex justify-between"><span>找到 {{ page.paginator.count }} {% if timeline %}条动态{% else %}家餐厅{% endif %}</span><a href="/?tab={{ request.GET.tab|urlencode }}&person=">清空筛选</a></div>{% endif %}
+{% if q or person or kind %}<div class="summary flex justify-between"><span>找到 {{ page.paginator.count }} {% if timeline %}条动态{% else %}家餐厅{% endif %}</span><a href="/?tab={{ request.GET.tab|urlencode }}&person=">清空筛选</a></div>{% endif %}
 {% if timeline %}
 <div class="stream">
 {% for r in page %}{% include 'activity.html' %}{% empty %}<p class="empty">暂无动态</p>{% endfor %}
@@ -49,7 +43,7 @@
 {% else %}
 <div class="cards grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
   {% for card in page %}{% include 'card.html' %}{% empty %}
-    <div class="empty col-span-full"><h2>{% if q or vote or person or kind %}没有符合条件的评价{% else %}从第一条评价开始{% endif %}</h2><a href="/new/">写一条评价</a></div>
+    <div class="empty col-span-full"><h2>{% if q or person or kind %}没有符合条件的评价{% else %}从第一条评价开始{% endif %}</h2><a href="/new/">写一条评价</a></div>
   {% endfor %}
 </div>
 {% endif %}

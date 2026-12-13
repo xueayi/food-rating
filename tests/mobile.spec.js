@@ -69,7 +69,7 @@ test('手机评价、切换打分人、改分和图片', async({page}) => {
   await expect(page.locator('.card .score')).toHaveText('8.0');
   await expect(page.locator('.review img')).toHaveCount(0);
   await page.goto('/');
-  await page.selectOption('[name=vote]','down');
+  await expect(page.locator('[name=vote]')).toHaveCount(0);
   await expect(page.locator('.card')).toHaveCount(1);
   await page.selectOption('[name=kind]','nearby');
   await expect(page.locator('.card')).toHaveCount(0);
@@ -134,7 +134,7 @@ test('筛选图标对齐，同名店按类型区分', async({page})=>{
       const icon=item.querySelector('svg').getBoundingClientRect();
       return icon.width ? icon.left-item.getBoundingClientRect().left : -1;
     }));
-    expect(offsets).toHaveLength(3);
+    expect(offsets).toHaveLength(2);
     expect(offsets[0]).toBeGreaterThan(0);
     expect(new Set(offsets).size).toBe(1);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
@@ -153,6 +153,8 @@ test('筛选图标对齐，同名店按类型区分', async({page})=>{
   await page.click('.fab');
   await page.fill('[name=restaurant]','同名店 · 周边');
   await expect(page.locator('#kinds')).toBeHidden();
+  await expect(page.locator('[name=restaurant]')).toHaveValue('同名店');
+  await expect(page.locator('#selected-kind')).toHaveText('周边');
   await page.fill('[name=dish]','春卷');
   await expect(page.locator('[name=tags]')).toHaveValue('nearby');
 });

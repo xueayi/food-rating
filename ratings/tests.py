@@ -332,6 +332,24 @@ class FoodTests(TestCase):
         )
         self.assertContains(self.client.get("/?tab=timeline&q=%23微辣"), "山居 · 周边")
 
+    def test_edit_shop_identity(self):
+        shop = Restaurant.objects.create(name="山居", kind="nearby")
+        dish = Dish.objects.create(name="豆腐", restaurant=shop)
+        review = Rating.objects.create(user=self.a, restaurant=shop, dish=dish, score=8)
+        page = self.client.get(f"/edit/{review.pk}/")
+        self.assertEqual(page.context["form"]["restaurant"].value(), "山居")
+        self.assertEqual(page.context["form"]["shop_id"].value(), shop.pk)
+        self.assertContains(page, ">周边</span>")
+        payload = dict(
+            restaurant="山居", shop_id=shop.pk, current=review.pk, dish="豆腐", score=7
+        )
+        self.assertEqual(self.client.post("/new/", payload).status_code, 302)
+        review.refresh_from_db()
+        self.assertEqual((review.restaurant_id, review.score), (shop.pk, 7))
+        self.assertEqual(Restaurant.objects.count(), 2)
+        self.assertNotContains(self.client.get("/?vote=down"), "全部意向")
+        self.assertContains(self.client.get("/?vote=down"), "山居")
+
     def test_post_visibility_and_cleanup(self):
         self.add(self.b, None, 3)
         self.assertEqual(self.client.post("/new/?mode=post", {}).status_code, 200)

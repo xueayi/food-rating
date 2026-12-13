@@ -15,9 +15,11 @@
   {% for field,errors in form.errors.items %}{{ errors }}{% endfor %}
   {% if not post_mode %}
   <label class="field">餐厅 <em>*</em>
+    <span id="selected-kind" class="tag kind {{ selected_shop.kind }}" {% if not selected_shop %}hidden{% endif %}>{{ selected_shop.get_kind_display }}</span>
+    <input type="hidden" name="shop_id" value="{{ form.shop_id.value|default:'' }}">
     <input required name="restaurant" list="shops" autocomplete="off" value="{{ form.restaurant.value|default:'' }}" placeholder="搜索或输入新餐厅名称" maxlength="180" {% if locked %}readonly{% endif %}>
   </label>
-  <datalist id="shops">{% for shop in shops %}<option value="{{ shop }}"></option>{% endfor %}</datalist>
+  <datalist id="shops">{% for shop in shops %}<option value="{{ shop }}" data-id="{{ shop.pk }}" data-title="{{ shop.title }}" data-kind="{{ shop.kind }}" data-label="{{ shop.get_kind_display }}"></option>{% endfor %}</datalist>
   <fieldset id="kinds" {% if locked or form.restaurant.value %}hidden{% endif %}>
     <legend>店铺类型 <small>新建同名店时，输入店名后选择类型</small></legend>
     <div class="flex gap-3 mt-2">{% for key,name in kinds %}

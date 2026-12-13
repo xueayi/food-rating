@@ -10,14 +10,24 @@ let images = [...preview.querySelectorAll('[data-id]')].map(el => ({id: Number(e
 let removed = [], entries = {}, serial = 0, loading = false, busy = false;
 const rating = !!restaurant;
 const submitLabel=submit.textContent;
-const shopKey=()=> {
-  const raw=restaurant.value.trim();
-  const labels=[...$('#shops').options].map(o=>o.value);
-  const exact=labels.includes(raw);
-  $('#kinds').hidden=exact || !!editor.dataset.locked;
-  $('#kinds').disabled=exact || !!editor.dataset.locked;
-  return exact ? raw : raw + ' · ' + (editor.elements.kind.value==='nearby' ? '周边' : '公司');
-};
+const shops = rating ? [...$('#shops').options] : [];
+function shopKey() {
+  const field = editor.elements.shop_id;
+  const raw = restaurant.value.trim();
+  const chosen = shops.find(o => field.value ? o.dataset.id === field.value : o.value === raw);
+  if (chosen) {
+    field.value = chosen.dataset.id;
+    restaurant.value = chosen.dataset.title;
+    editor.elements.kind.value = chosen.dataset.kind;
+    $('#selected-kind').textContent = chosen.dataset.label;
+    $('#selected-kind').className = 'tag kind ' + chosen.dataset.kind;
+  }
+  $('#selected-kind').hidden = !chosen;
+  $('#kinds').hidden = $('#kinds').disabled = !!chosen || !!editor.dataset.locked;
+  const kind = editor.elements.kind.value;
+  const match = chosen || shops.find(o => o.dataset.title === raw && o.dataset.kind === kind);
+  return match ? match.dataset.id : JSON.stringify([raw,kind]);
+}
 let selected = rating ? [shopKey(), dish.value.trim()] : [];
 const update = () => { submit.disabled = loading || busy; };
 
@@ -88,8 +98,8 @@ async function refresh() {
   loading = true; update();
   const name = shopKey();
   try {
-    const matched = [...document.querySelector('#shops').options].some(o => o.value === name);
-    const data = matched ? await (await fetch('/options/?shop='+encodeURIComponent(name))).json()
+    const matched = shops.some(o => o.dataset.id === name);
+    const data = matched ? await (await fetch('/options/?shop_id='+encodeURIComponent(name))).json()
       : {existing:{},dishes:[]};
     if (serial !== id) return;
     entries = data.existing;
@@ -104,7 +114,7 @@ async function refresh() {
 }
 if (rating && !editor.dataset.locked) {
   $('#kinds').onchange=()=>{dish.value=''; refresh();};
-  restaurant.oninput = () => {dish.value = ''; refresh();};
+  restaurant.oninput = () => {editor.elements.shop_id.value = ''; dish.value = ''; refresh();};
   dish.oninput = () => {if (!loading) loadTarget();};
   refresh();
 }

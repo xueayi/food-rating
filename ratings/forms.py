@@ -43,6 +43,7 @@ class PostForm(ContentForm):
 
 
 class ReviewForm(ContentForm):
+    shop_id = forms.IntegerField(required=False, min_value=1, max_value=2**63 - 1)
     kind = forms.ChoiceField(choices=Restaurant.TYPES, required=False)
     restaurant = forms.CharField(max_length=180, label="餐厅")
     dish = forms.CharField(required=False, max_length=120, label="菜品")

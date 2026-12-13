@@ -33,7 +33,18 @@ class DishAdmin(admin.ModelAdmin):
     autocomplete_fields = ("restaurant",)
 
     def get_readonly_fields(self, request, obj=None):
+        return ("shop_title", "shop_kind") if obj else ()
+
+    def get_exclude(self, request, obj=None):
         return ("restaurant",) if obj else ()
+
+    @admin.display(description="餐厅")
+    def shop_title(self, obj):
+        return obj.restaurant.title
+
+    @admin.display(description="店铺类型")
+    def shop_kind(self, obj):
+        return obj.restaurant.get_kind_display()
 
 
 @admin.register(Rating)

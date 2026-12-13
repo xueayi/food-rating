@@ -77,7 +77,6 @@ def insights(request):
 def home(request):
     timeline = request.GET.get("tab") == "timeline"
     q = request.GET.get("q", "").strip()[:160]
-    vote = request.GET.get("vote", "")
     order = request.GET.get("order", "high")
     if timeline:
         person = perspective(request)
@@ -90,14 +89,13 @@ def home(request):
     kind = request.GET.get("kind", "")
     reviews = list(reviews_for(summary=True))
     filtered = [r for r in reviews if not kind or r.restaurant.kind == kind]
-    results = cards(filtered, False, q, vote, order)
+    results = cards(filtered, search=q, order=order)
     return render(
         request,
         "home.html",
         {
             "kind": kind,
             "q": q,
-            "vote": vote,
             "order": order,
             "page": Paginator(results, 24).get_page(request.GET.get("page")),
             "stores": len({r.restaurant_id for r in reviews}),
@@ -168,7 +166,13 @@ def shop_map():
 
 @login_required
 def options(request):
-    shop = shop_map().get(request.GET.get("shop", "").strip())
+    key = request.GET.get("shop_id", "")
+    if key:
+        if not key.isdecimal() or len(key) > 18:
+            raise Http404
+        shop = get_object_or_404(Restaurant, pk=int(key))
+    else:
+        shop = shop_map().get(request.GET.get("shop", "").strip())
     dishes = (
         list(shop.dishes.order_by("name").values_list("name", flat=True))
         if shop
@@ -201,7 +205,14 @@ def resolve(values, user, locked):
         ):
             raise ValidationError("编辑时不能更换评价对象。")
         return locked.restaurant, locked.dish
-    shop = shop_map().get(name)
+    shop_id = values.get("shop_id")
+    if shop_id:
+        shop = Restaurant.objects.filter(pk=shop_id).first()
+        if not shop or shop.title != name:
+            raise ValidationError("餐厅信息已变化，请重新选择。")
+    else:
+        # Older forms may still send the combined display label.
+        shop = shop_map().get(name)
     if not shop:
         if len(name) > 100:
             raise ValidationError("新餐厅名称最多 100 个字。")
@@ -243,7 +254,13 @@ def edit(request, pk=None):
             current = Rating.objects.filter(
                 restaurant=shop, dish=food, user=request.user
             ).first()
-    initial = {"restaurant": str(shop or ""), "dish": str(food or ""), "score": 7}
+    initial = {
+        "restaurant": shop.title if shop else "",
+        "shop_id": shop.pk if shop else None,
+        "kind": shop.kind if shop else "company",
+        "dish": str(food or ""),
+        "score": 7,
+    }
     if current:
         initial.update(
             score=current.score,
@@ -305,7 +322,8 @@ def edit(request, pk=None):
         "edit.html",
         {
             "form": form,
-            "shops": list(shop_map()),
+            "shops": Restaurant.objects.order_by("name", "kind", "branch"),
+            "selected_shop": shop or (locked.restaurant if locked else None),
             "kinds": Restaurant.TYPES,
             "icons": Rating.ICONS,
             "locked": locked,
