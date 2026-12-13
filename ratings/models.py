@@ -8,7 +8,7 @@ from django.dispatch import receiver
 
 
 class Restaurant(models.Model):
-    TYPES = (("company", "公司"), ("nearby", "周边"))
+    TYPES = (("company", "加班餐"), ("nearby", "周边"))
     kind = models.CharField("店铺类型", choices=TYPES, max_length=10, default="company")
     name = models.CharField("店名", max_length=100)
     branch = models.CharField("分店", max_length=60, blank=True)

@@ -23,7 +23,7 @@
     {% if timeline %}{% include 'selector.html' %}{% else %}
     <label class="pick">
       <svg class="icon"><use href="#store"/></svg>
-      <select name="kind" aria-label="店铺类型"><option value="">全部类型</option><option value="company" {% if kind == "company" %}selected{% endif %}>公司</option><option value="nearby" {% if kind == "nearby" %}selected{% endif %}>周边</option></select><svg class="icon"><use href="#chev"/></svg></label>
+      <select name="kind" aria-label="店铺类型"><option value="">全部类型</option>{% for key,label in kinds %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><svg class="icon"><use href="#chev"/></svg></label>
     <label class="pick">
       <svg class="icon"><use href="#sort"/></svg>
       <select aria-label="排序" name="order">

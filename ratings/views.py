@@ -95,6 +95,7 @@ def home(request):
         "home.html",
         {
             "kind": kind,
+            "kinds": Restaurant.TYPES,
             "q": q,
             "order": order,
             "page": Paginator(results, 24).get_page(request.GET.get("page")),
