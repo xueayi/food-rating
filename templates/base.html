@@ -1,4 +1,4 @@
-{% load static %}
+{% load static food %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -26,6 +26,13 @@
 {% if messages %}{% for message in messages %}<div role="status" class="toast">{{ message }}</div>{% endfor %}{% endif %}
 {% block content %}{% endblock %}
 </main>
+<footer class="site-footer flex items-center justify-center">
+  <span>食记 v{% app_version %}</span><i aria-hidden="true"></i>
+  <a href="https://github.com/xueayi/food-rating" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1">
+    GitHub
+    <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+  </a>
+</footer>
 <dialog id="lightbox" aria-label="查看大图"><button type="button" class="close" data-close aria-label="关闭">×</button><img alt="评价大图"></dialog>
 </body>
 </html>

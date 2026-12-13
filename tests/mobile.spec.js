@@ -118,6 +118,8 @@ test('筛选图标对齐，同名店按类型区分', async({page})=>{
   await register(page,'小白');
   for (const width of [320,390,1280]) {
     await page.setViewportSize({width,height:844});
+    await expect(page.locator('.site-footer')).toContainText(/食记 v\d+\.\d+\.\d+/);
+    await expect(page.locator('.site-footer a')).toHaveAttribute('href','https://github.com/xueayi/food-rating');
     await expect(page.locator('.account svg')).toHaveCount(0);
     const offsets=await page.locator('.tools .pick').evaluateAll(items=>items.map(item=>{
       const icon=item.querySelector('svg').getBoundingClientRect();
