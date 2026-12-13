@@ -1,4 +1,4 @@
-<section class="critique" aria-label="俳句锐评" data-critique>
+<section class="critique" aria-label="俳句锐评">
   <svg class="ink" viewBox="0 0 360 140" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
     <circle cx="247" cy="53" r="31" fill="#f3b18a"/>
     <path d="M0 137Q38 135 86 111T165 79Q181 74 199 84T244 83L300 56Q328 46 360 34V140H0" fill="#edd6b9"/>
@@ -8,24 +8,7 @@
   </svg>
   <div class="critic-copy">
     <h2>俳句锐评 <span>· 每周更新</span></h2>
-    <div aria-live="polite">
-      {% if critiques %}
-        {% for item in critiques %}
-          <div data-verse {% if not forloop.first %}hidden{% endif %}>
-            <p>{{ item.poem }}</p>
-            <a class="verse-shop" href="/restaurant/{{ item.restaurant_id }}/">{{ item.restaurant.title }} · {{ item.restaurant.get_kind_display }} ↗</a>
-          </div>
-        {% endfor %}
-      {% else %}
-        <div data-verse><p>{{ entry.poem }}</p><span class="verse-shop">{{ entry.published|date:"Y.m.d" }} 更新</span></div>
-      {% endif %}
-    </div>
+    <p>{{ entry.poem }}</p>
+    <span class="verse-shop">{{ entry.published|date:"Y.m.d" }} 更新</span>
   </div>
-  {% if critiques|length > 1 %}
-    <div class="verse-controls">
-      <button type="button" aria-label="上一首" data-step="-1"><svg class="icon"><use href="#chev"/></svg></button>
-      <span><b>1</b> / {{ critiques|length }}</span>
-      <button type="button" aria-label="下一首" data-step="1"><svg class="icon"><use href="#chev"/></svg></button>
-    </div>
-  {% endif %}
 </section>

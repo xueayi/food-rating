@@ -313,22 +313,12 @@ main:has(.stream) .summary{max-width:710px;margin-inline:auto}
  button,a,select{transition:none}
 }
 .verse-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#fffcf6,#f9edda);border:1px solid #eee0cb;border-radius:21px}
-.hero.verse-hero{display:grid;grid-template-columns:1fr minmax(250px,31%) 1fr;margin:22px 0;padding:20px 3%}
-.hero.verse-hero img{justify-self:end;width:94%;max-width:300px;margin:0}
 .verse-hero .ink{position:absolute;bottom:0;right:0;width:42%;max-height:100%;opacity:.65;z-index:-1;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 17%)}
 .critique{color:#51372a;min-width:0;text-align:center}
 .critique h2{font-size:14px;color:#ac4924;letter-spacing:.04em}
 .critique h2 span,.verse-shop{font-size:12px;color:#876951;font-weight:500;letter-spacing:0}
 .verse-shop{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-a.verse-shop:hover{color:var(--accent)}
 .critique p{display:block;margin:7px 0;color:inherit;font:600 18px/1.65 "Songti SC","STSong",serif;letter-spacing:.16em;white-space:pre-line}
-.verse-controls{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(245px,25%,295px);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-.verse-controls span{display:none}
-.verse-controls button{pointer-events:auto;display:grid;place-items:center;width:36px;height:36px;background:#fffaf1c9;border:1px solid #eadcc8;border-radius:50%;color:#886548}
-.verse-controls button:hover{background:#fff}
-.verse-controls button:first-child{transform:rotate(90deg)}
-.verse-controls button:last-child{transform:rotate(-90deg)}
-.verse-controls .icon{width:15px}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}
 .intro .shop-summary{min-width:0}
 .shop-rating{display:grid;justify-items:center;gap:4px;text-align:center;font-variant-numeric:tabular-nums}
@@ -339,23 +329,13 @@ a.verse-shop:hover{color:var(--accent)}
 .intro.verse-hero .critique{padding-right:14%}
 .intro .ink{width:29%;opacity:.58}
 .intro.verse-hero .tile{width:68px;height:68px}
-@media(min-width:761px){
- .hero.verse-hero .ink{right:auto;left:0;transform:scaleX(-1);width:35%;max-width:380px;max-height:none;opacity:.62}
- .hero.verse-hero .ink circle{transform:translate(-83px,63px) scale(.65)}
- .hero.verse-hero>div{align-self:start;margin-top:10px}
- .hero.verse-hero h1{font-size:clamp(30px,3.2vw,41px)}
- .hero.verse-hero>div p{margin-top:4px}
-}
 @media(prefers-reduced-motion:no-preference){.critique p{animation:page-enter .32s var(--glide)}}
 @media(min-width:761px) and (max-width:940px){
- .hero.verse-hero h1{font-size:30px}
- .hero.verse-hero>div p,.hero.verse-hero strong{font-size:13px}
  .intro.verse-hero{padding-inline:3%;gap:10px}
  .intro.verse-hero h1{font-size:23px}
 
 }
 @media(max-width:760px){
- .hero.verse-hero{display:block;padding:18px 20px}
  .intro,.intro.verse-hero{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:18px 20px}
  .intro.verse-hero .shop-rating{border:none;padding:0}
  .intro .shop-heading{gap:10px}
@@ -366,28 +346,16 @@ a.verse-shop:hover{color:var(--accent)}
  .shop-votes{margin-top:2px;flex-direction:column}
  .shop-votes .tag{font-size:11px;padding:2px 6px}
 
- .hero.verse-hero{margin:15px 0}
- .hero.verse-hero img{position:absolute;top:12px;right:12px;width:34%}
- .hero.verse-hero h1{font-size:25px}
  .intro.verse-hero .tile{width:54px;height:54px}
  .intro.verse-hero h1{font-size:22px}
  .critique{margin-top:18px;text-align:left}
  .critique p{font-size:17px;line-height:1.6;margin:6px 0;letter-spacing:.13em}
  .verse-shop{max-width:63%}
  .verse-hero .ink{height:112px;width:50%;max-width:320px}
- .verse-controls{top:auto;bottom:123px;left:auto;right:14px;transform:none;width:auto;gap:6px}
- .verse-controls span{display:block;font-size:11px;font-variant-numeric:tabular-nums;color:#765337}
- .verse-controls button{width:32px;height:32px}
 }
 @media(max-width:370px){
- .hero.verse-hero,.intro.verse-hero{padding:16px 13px}
- .hero.verse-hero img{width:30%;right:6px;top:19px}
- .verse-controls{right:9px;bottom:116px;gap:3px}
+ .intro.verse-hero{padding:16px 13px}
  .critique p{font-size:16px}
  .intro.verse-hero .tile{width:44px;height:44px}
  .intro.verse-hero .muted{font-size:11px}
-}
-@media(min-width:761px){
- .hero.verse-hero .ink path{transform-origin:bottom;transform:scaleY(.54)}
- .hero.verse-hero .ink path:last-child{transform:translate(-20px,50px)}
 }
