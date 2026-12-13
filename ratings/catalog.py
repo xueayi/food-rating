@@ -18,14 +18,25 @@ def reviews_for(person=None, summary=False):
     return qs
 
 
+def personal_scores(reviews, is_dish=False):
+    """One vote per person, with direct restaurant ratings taking priority."""
+    if is_dish:
+        return [r.score for r in reviews]
+    scores = defaultdict(list)
+    direct = {}
+    for r in reviews:
+        if r.dish_id:
+            scores[r.user_id].append(r.score)
+        else:
+            direct[r.user_id] = [r.score]
+    scores.update(direct)
+    return [mean(values) for values in scores.values()]
+
+
 def summarize(target, reviews, is_dish=False):
     direct = [r for r in reviews if is_dish or not r.dish_id]
-    scores = defaultdict(list)
-    for r in reviews:
-        scores[r.user_id].append(r.score)
-    for r in direct:
-        scores[r.user_id] = [r.score]
-    score = mean(mean(values) for values in scores.values()) if scores else None
+    scores = personal_scores(reviews, is_dish)
+    score = mean(scores) if scores else None
     dishes = list(dict.fromkeys(r.dish.name for r in reviews if r.dish_id))
     images = (p for r in reviews for p in r.photos.all())
     return {

@@ -1,0 +1,49 @@
+{% extends "overview.html" %}
+{% block controls %}
+<div class="scope">
+  <nav class="tabs sections flex" aria-label="分析对象">
+    <a href="?target=shop&amp;kind={{ kind }}" {% if not is_dish %}aria-current="page"{% endif %}>餐厅</a>
+    <a href="?target=dish&amp;kind={{ kind }}" {% if is_dish %}aria-current="page"{% endif %}>菜品</a>
+  </nav>
+  <form class="tools flex"><input type="hidden" name="target" value="{% if is_dish %}dish{% else %}shop{% endif %}">
+    <label class="pick"><svg class="icon"><use href="#store"/></svg>
+      <select name="kind" aria-label="店铺类型" onchange="this.form.requestSubmit()">
+        <option value="">全部类型</option>
+        {% for key,label in kinds %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select><svg class="icon"><use href="#chev"/></svg>
+    </label>
+  </form>
+</div>
+{% endblock %}
+{% block report %}
+{% if rows %}
+<div class="analysis">
+  <aside class="panel distribution">
+    <h2>{{ unit }}评分分布</h2>
+    <p class="muted">{{ rows|length }} {% if is_dish %}道菜{% else %}家餐厅{% endif %} · {{ sample_count }} 个有效分数</p>
+    <div class="average">{{ baseline|floatformat:2 }} <small>平均分 / 10</small></div>
+    {% include "histogram.html" %}
+    <p class="muted">每格 1 分，满分计入最后一格。</p>
+    <details><summary>实力分怎么算？</summary>
+      <p>实力分采用贝叶斯收缩估计，减少评分人数较少时个别高分或低分对排名的影响。</p>
+    </details>
+  </aside>
+  <section class="panel strength">
+    <div class="report-heading"><h2>{{ unit }}实力榜</h2><div class="key"><span>实力分</span><span class="dot">均分</span></div></div>
+    <p class="muted">满分 10 分，按校正后的实力分排序。</p>
+    {% for row in rows %}
+      <a class="result" href="/{% if is_dish %}dish{% else %}restaurant{% endif %}/{{ row.target.pk }}/?person=">
+        <b class="place" data-rank="{{ forloop.counter }}">{{ forloop.counter }}</b>
+        <div class="min-w-0">
+          <strong>{{ row.target.title|default:row.target }}</strong>
+          <small>{% if is_dish %}{{ row.shop }}{% else %}{{ row.shop.get_kind_display }}{% endif %}</small>
+          <div class="scale"><span style="width:{{ row.width|floatformat:'4u' }}%"></span><b style="left:{{ row.marker|floatformat:'4u' }}%"></b></div>
+          <small>{{ row.n }} 人 · 均分 {{ row.raw|floatformat:2 }} · {% if row.spread == None %}仅一人评分{% else %}标准差 {{ row.spread|floatformat:2 }}{% endif %}</small>
+        </div>
+        <b class="number">{{ row.adjusted|floatformat:2 }}</b>
+      </a>
+    {% endfor %}
+  </section>
+</div>
+{% else %}<section class="panel empty">当前范围暂无{{ unit }}评分</section>{% endif %}
+{% endblock %}

@@ -123,8 +123,8 @@ class FoodTests(TestCase):
         self.add(self.a, self.d1, 6)
         self.add(self.b, None, 4, False)
         self.assertContains(self.client.get("/?q=豆腐"), "山居")
-        self.assertNotContains(self.client.get(f"/?person={self.b.pk}&q=豆腐"), "山居")
-        self.assertContains(self.client.get("/"), "4.0")
+        self.assertContains(self.client.get(f"/?person={self.b.pk}&q=豆腐"), "山居")
+        self.assertContains(self.client.get("/"), "5.0")
         self.assertContains(self.client.get("/?person=&tab=timeline"), "豆腐")
         self.assertNotContains(
             self.client.get(f"/?person={self.b.pk}&tab=timeline"), "豆腐"
@@ -375,4 +375,77 @@ class FoodTests(TestCase):
         self.assertContains(page, "豆腐、虾")
         self.assertContains(page, "等 3 道")
         self.assertNotContains(page, "凉粉")
-        self.assertNotContains(self.client.get(f"/?person={self.b.pk}"), "2 票推荐")
+        self.assertContains(self.client.get(f"/?person={self.b.pk}"), "2 票推荐")
+
+    def test_leaderboard_ties_and_edit(self):
+        Post.objects.create(user=self.a, comment="独立分享")
+        self.add(self.a, None, 0)
+        review = self.add(self.b, self.d1, 10)
+        review.score = 5
+        review.save()
+        members = self.client.get("/ranking/").context["members"]
+        self.assertEqual([(m["total"], m["rank"]) for m in members], [(1, 1), (1, 1)])
+        self.add(self.b, None, 6)
+        result = self.client.get("/ranking/").context
+        self.assertEqual(result["total"], 3)
+        self.assertEqual(result["members"][0]["user_id"], self.b.pk)
+        self.assertEqual(result["members"][0]["dishes"], 1)
+        self.assertEqual(result["members"][1]["rank"], 2)
+
+    def test_strength_person_weighting_and_bounds(self):
+        self.add(self.a, self.d1, 10)
+        self.add(self.a, self.d2, 8)
+        self.add(self.a, None, 0)
+        self.add(self.b, self.d1, 10)
+        other = Restaurant.objects.create(name="山居", kind="nearby")
+        Rating.objects.create(user=self.b, restaurant=other, score=8)
+        data = self.client.get("/insights/").context
+        self.assertEqual(data["sample_count"], 3)
+        self.assertEqual(data["baseline"], 6)
+        self.assertEqual(data["bars"][0]["count"], 1)
+        self.assertEqual(data["bars"][9]["count"], 1)
+        self.assertEqual(data["rows"][0]["adjusted"], Decimal(20) / 3)
+        self.assertEqual(data["rows"][1]["spread"], 5)
+        dishes = self.client.get("/insights/?target=dish&kind=company").context
+        self.assertEqual(dishes["sample_count"], 3)
+        self.assertEqual(dishes["rows"][0]["raw"], 10)
+        self.assertAlmostEqual(dishes["rows"][0]["adjusted"], Decimal(29) / 3)
+        self.assertEqual(dishes["rows"][0]["spread"], 0)
+        self.assertContains(
+            self.client.get("/insights/?kind=nearby&target=dish"), "暂无菜品评分"
+        )
+
+    def test_private_reports(self):
+        self.client.logout()
+        for url in ("/ranking/", "/insights/"):
+            self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_member_summary_and_mixed_stream(self):
+        self.add(self.a, None, 10)
+        self.add(self.b, None, 0)
+        self.add(self.b, self.d1, 9)
+        post = Post.objects.create(user=self.b, comment="饭后散步")
+        url = f"/members/{self.b.pk}/"
+        response = self.client.get(url)
+        self.assertEqual(response.context["average"], Decimal("4.5"))
+        self.assertEqual(response.context["page"][0], post)
+        self.assertEqual(response.context["bars"][0]["count"], 1)
+        self.assertEqual(response.context["bars"][9]["count"], 1)
+        for text in ["退出登录", "修改密码", "删除动态", "删除评价", "编辑"]:
+            self.assertNotContains(response, text)
+        self.assertContains(self.client.get("/me/"), "删除评价")
+        self.assertEqual(len(self.client.get(url + "?show=reviews").context["page"]), 2)
+        self.assertEqual(len(self.client.get(url + "?show=posts").context["page"]), 1)
+        self.client.get(f"/?tab=timeline&person={self.b.pk}")
+        home = self.client.get("/")
+        self.assertNotContains(home, 'id="choose"')
+        self.assertEqual(home.context["page"][0]["display"], 5)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_member_without_ratings(self):
+        Post.objects.create(user=self.a, comment="随手记")
+        response = self.client.get("/me/")
+        self.assertContains(response, "还没有评分")
+        self.assertContains(response, "随手记")
+        self.assertContains(response, "删除动态")

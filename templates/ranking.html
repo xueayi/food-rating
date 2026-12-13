@@ -1,0 +1,19 @@
+{% extends "overview.html" %}
+{% block report %}
+<section class="panel standings">
+  <div class="report-heading"><h2>评分贡献榜</h2><div class="key"><span>餐厅</span><span>菜品</span></div></div>
+  <p class="muted">按现有评分条数排名，改分不累加，数量相同并列。</p>
+  {% for member in members %}
+    <a class="member" href="{% url 'member' member.user_id %}">
+      <b class="place" data-rank="{{ member.rank }}">{{ member.rank }}</b>
+      <span class="avatar">{{ member.user__username|first|upper }}</span>
+      <div class="min-w-0">
+        <strong class="block truncate">{{ member.user__username }}</strong>
+        <div class="meter" style="width:{{ member.width|floatformat:'4u' }}%"><span style="flex:{{ member.shops }}"></span><span style="flex:{{ member.dishes }}"></span></div>
+        <small>餐厅 {{ member.shops }} · 菜品 {{ member.dishes }}</small>
+      </div>
+      <div class="number">{{ member.total }} <small>条</small></div>
+    </a>
+  {% empty %}<p class="empty">还没有评分，来做第一位尝鲜的饭友吧。</p>{% endfor %}
+</section>
+{% endblock %}

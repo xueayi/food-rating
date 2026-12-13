@@ -1,0 +1,9 @@
+    <div class="histogram" aria-label="每个分数区间内的评分数量">
+      {% for bar in bars %}
+      <div class="bucket" title="{{ bar.start }} 至 {{ bar.end }} 分，{{ bar.count }} 个评分">
+        <span style="height:{{ bar.height|floatformat:'4u' }}%">{% if bar.count %}<b>{{ bar.count }}</b>{% endif %}</span>
+        <small>{{ bar.start }}</small>
+      </div>
+      {% endfor %}
+      <small>10</small>
+    </div>

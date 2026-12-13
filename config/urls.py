@@ -27,12 +27,15 @@ urlpatterns = [
         name="password",
     ),
     path("", views.home, name="home"),
+    path("ranking/", views.ranking, name="ranking"),
+    path("insights/", views.insights, name="insights"),
     path("people/", views.people, name="people"),
     path("options/", views.options, name="options"),
     path(
         "restaurant/<int:pk>/", views.detail, {"kind": "restaurant"}, name="restaurant"
     ),
     path("dish/<int:pk>/", views.detail, {"kind": "dish"}, name="dish"),
+    path("members/<int:pk>/", views.profile, name="member"),
     path("me/", views.profile, name="profile"),
     path("post/<int:pk>/delete/", views.delete_post, name="delete_post"),
     path("new/", views.edit, name="create"),

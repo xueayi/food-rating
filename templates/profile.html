@@ -1,20 +1,36 @@
 {% extends 'base.html' %}
-{% block title %}个人中心{% endblock %}
-{% block layout %}narrow{% endblock %}
+{% block title %}{{ member.username }}的主页{% endblock %}
+{% block layout %}member-page{% endblock %}
 {% block content %}
 <a class="row back" href="/">← 首页</a>
-<section class="panel">
-  <h1>{{ user.username }}</h1>
-  <p class="my-4 muted">吃过 {{ stores }} 家餐厅 · {{ up }} 条推荐 · {{ down }} 条不推荐</p>
-  <div class="flex gap-5 flex-wrap text-sm">
-    <a class="accent" href="/?person={{ user.pk }}">我的评分</a><a href="/password/">修改密码</a>
-    {% if user.is_staff %}<a href="/admin/">管理后台</a>{% endif %}
-    <form method="post" action="/logout/">{% csrf_token %}<button>退出登录</button></form>
+<section class="panel member-summary">
+  <div>
+    <div class="flex items-center gap-3"><span class="avatar">{{ member.username|first|upper }}</span><h1>{{ member.username }}</h1></div>
+    <p class="muted mt-3">{{ stores }} 家餐厅 · {{ dishes }} 道菜 · {{ count }} 条评分</p>
+    <p class="muted">{{ up }} 条推荐 · {{ down }} 条不推荐</p>
+    {% if own %}
+    <div class="flex gap-4 flex-wrap text-sm mt-4">
+      <a href="/password/">修改密码</a>
+      {% if user.is_staff %}<a href="/admin/">管理后台</a>{% endif %}
+      <form method="post" action="/logout/">{% csrf_token %}<button>退出登录</button></form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="distribution">
+    <div class="report-heading"><h2>评分分布</h2><span class="number">{% if count %}{{ average|floatformat:2 }} <small class="muted">平均分</small>{% else %}—{% endif %}</span></div>
+    {% if count %}
+      {% include 'histogram.html' %}
+    {% else %}<p class="muted mt-3">还没有评分</p>{% endif %}
   </div>
 </section>
-{% if posts %}<h2 class="section-title">我的动态</h2>
-<div class="grid gap-3">{% for r in posts %}{% include "activity.html" with own=True %}{% endfor %}</div>{% endif %}
-<h2 class="section-title">我的评价 <small>{{ reviews|length }}</small></h2>
-{% include 'reviews.html' %}
-<a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>
+<nav class="tabs sections flex items-center" aria-label="个人记录">
+  <a href="?show=all" {% if mode == 'all' %}aria-current="page"{% endif %}>全部</a>
+  <a href="?show=reviews" {% if mode == 'reviews' %}aria-current="page"{% endif %}>点评</a>
+  <a href="?show=posts" {% if mode == 'posts' %}aria-current="page"{% endif %}>动态</a>
+</nav>
+<div class="stream">
+  {% for r in page %}{% include "activity.html" %}{% empty %}<p class="empty">还没有相关记录</p>{% endfor %}
+</div>
+{% include 'pager.html' %}
+{% if own %}<a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>{% endif %}
 {% endblock %}

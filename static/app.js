@@ -17,18 +17,14 @@ for (const dialog of document.querySelectorAll('dialog')) {
   };
 }
 if (filters) {
-  const trigger = document.getElementById('choose');
   filters.onchange = e => {
     if (e.target.matches('select')) filters.requestSubmit();
   };
-  document.querySelectorAll('[data-tab]').forEach(btn => {
-    btn.onclick = () => {
-      filters.elements.tab.value = btn.dataset.tab;
-      filters.requestSubmit();
-    };
-  });
   const search = filters.elements.q;
   if (search) search.onsearch = () => { if (!search.value) filters.requestSubmit(); };
+}
+if (filters && people) {
+  const trigger = document.getElementById('choose');
   function align() {
     let left = trigger.getBoundingClientRect().left;
     people.style.setProperty('--left', Math.max(12, Math.min(left, innerWidth - 340))+'px');
@@ -55,16 +51,4 @@ if (filters) {
     filters.elements.person.value = button.dataset.person;
     filters.requestSubmit();
   });
-}
-
-const stream = document.querySelector('.waterfall');
-if (stream?.querySelector('article') && window.ResizeObserver) {
-  const sizeCards = new ResizeObserver(entries => {
-    for (const entry of entries) {
-      const height = entry.target.getBoundingClientRect().height;
-      entry.target.style.gridRowEnd = 'span ' + Math.ceil(height + 16);
-    }
-    stream.classList.add('packed');
-  });
-  stream.querySelectorAll('article').forEach(item => sizeCards.observe(item));
 }

@@ -1,3 +1,5 @@
+from statistics import mean
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -14,6 +16,7 @@ from django.views.decorators.http import require_POST
 from .catalog import cards, reviews_for, summarize
 from .forms import PostForm, RegisterForm, ReviewForm
 from .images import compress, update_photos
+from .insights import analysis, histogram, leaderboard
 from .models import Dish, Post, Rating, RatingImage, Restaurant
 
 
@@ -60,23 +63,38 @@ def people(request):
 
 
 @login_required
+def ranking(request):
+    return render(request, "ranking.html", {"section": "ranking", **leaderboard()})
+
+
+@login_required
+def insights(request):
+    data = analysis(request.GET.get("target") == "dish", request.GET.get("kind", ""))
+    return render(request, "insights.html", {"section": "insights", **data})
+
+
+@login_required
 def home(request):
-    person = perspective(request)
     timeline = request.GET.get("tab") == "timeline"
     q = request.GET.get("q", "").strip()[:160]
     vote = request.GET.get("vote", "")
     order = request.GET.get("order", "high")
     if timeline:
-        return feed(request, person, q)
+        person = perspective(request)
+        page = activity_page(request, person, q)
+        return render(
+            request,
+            "home.html",
+            {"timeline": True, "person": person, "q": q, "page": page},
+        )
     kind = request.GET.get("kind", "")
-    reviews = list(reviews_for(person, summary=True))
+    reviews = list(reviews_for(summary=True))
     filtered = [r for r in reviews if not kind or r.restaurant.kind == kind]
     results = cards(filtered, False, q, vote, order)
     return render(
         request,
         "home.html",
         {
-            "person": person,
             "kind": kind,
             "q": q,
             "vote": vote,
@@ -112,19 +130,34 @@ def detail(request, pk, kind):
 
 
 @login_required
-def profile(request):
-    reviews = list(reviews_for(request.user))
+def profile(request, pk=None):
+    member = (
+        request.user if pk is None else get_object_or_404(User, pk=pk, is_active=True)
+    )
+    mode = request.GET.get("show", "all")
+    if mode not in ("reviews", "posts"):
+        mode = "all"
+    ratings = list(
+        Rating.objects.filter(user=member).values_list(
+            "score", "restaurant_id", "dish_id", "recommend"
+        )
+    )
+    scores = [score for score, *_ in ratings]
     return render(
         request,
         "profile.html",
         {
-            "reviews": reviews,
-            "posts": Post.objects.filter(user=request.user)
-            .select_related("user")
-            .prefetch_related("photos"),
-            "stores": len({r.restaurant_id for r in reviews}),
-            "up": sum(r.recommend is True for r in reviews),
-            "down": sum(r.recommend is False for r in reviews),
+            "member": member,
+            "own": member.pk == request.user.pk,
+            "stores": len({row[1] for row in ratings}),
+            "dishes": sum(row[2] is not None for row in ratings),
+            "up": sum(row[3] is True for row in ratings),
+            "down": sum(row[3] is False for row in ratings),
+            "count": len(scores),
+            "average": mean(scores) if scores else None,
+            "bars": histogram(scores),
+            "mode": mode,
+            "page": activity_page(request, member, mode=mode),
         },
     )
 
@@ -318,11 +351,15 @@ def photo(request, pk, size):
     return response
 
 
-def feed(request, person, q):
+def activity_page(request, person, q="", mode="all"):
     posts = Post.objects.select_related("user").defer("user__password", "user__email")
     if person:
         posts = posts.filter(user=person)
-    entries = [*reviews_for(person).prefetch_related(None), *posts]
+    entries = []
+    if mode != "posts":
+        entries.extend(reviews_for(person).prefetch_related(None))
+    if mode != "reviews":
+        entries.extend(posts)
     if q:
         entries = [
             e
@@ -344,9 +381,7 @@ def feed(request, person, q):
         prefetch_related_objects(
             [item for item in page if isinstance(item, model)], "photos"
         )
-    return render(
-        request, "home.html", {"timeline": True, "person": person, "q": q, "page": page}
-    )
+    return page
 
 
 def publish(request):

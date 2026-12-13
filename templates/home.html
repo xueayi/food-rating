@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}{% if timeline %}饭友动态{% else %}今天吃什么？{% endif %}{% endblock %}
 {% block search %}
 <label class="search">
   <svg class="icon"><use href="#search"/></svg>
@@ -9,21 +10,17 @@
 {% block content %}
 <section class="hero flex items-center justify-between">
   <div>
-    {% if timeline %}<h1>饭友动态<span>。</span></h1><p>最新发布的评分与日常分享</p>{% else %}
+    {% if timeline %}<h1>饭友动态<span>。</span></h1><p>评分与日常分享，最近更新在前</p>{% else %}
     <h1>今天吃什么<span>？</span></h1>
     <p>已记录 <strong>{{ stores }}</strong> 家餐厅<i></i><strong>{{ count }}</strong> 条评价</p>{% endif %}
   </div>
   <img src="{% static 'feast.svg' %}" alt="">
 </section>
 <form id="filters" class="toolbar flex items-center justify-between gap-3">
-  <div class="tabs flex items-center">
-    <input type="hidden" name="tab" value="{% if timeline %}timeline{% else %}shop{% endif %}">
-    <button type="button" data-tab="shop" aria-pressed="{% if timeline %}false{% else %}true{% endif %}"><svg class="icon"><use href="#store"/></svg>餐厅</button>
-    <button type="button" data-tab="timeline" aria-pressed="{% if timeline %}true{% else %}false{% endif %}"><svg class="icon"><use href="#clock"/></svg>动态</button>
-  </div>
+  {% include 'sections.html' %}
+  <input type="hidden" name="tab" value="{% if timeline %}timeline{% else %}shop{% endif %}">
   <div class="tools {% if timeline %}feed-tools{% endif %} flex items-center gap-2">
-    {% include 'selector.html' %}
-    {% if not timeline %}
+    {% if timeline %}{% include 'selector.html' %}{% else %}
     <label class="pick">
       <svg class="icon"><use href="#store"/></svg>
       <select name="kind" aria-label="店铺类型"><option value="">全部类型</option><option value="company" {% if kind == "company" %}selected{% endif %}>公司</option><option value="nearby" {% if kind == "nearby" %}selected{% endif %}>周边</option></select><svg class="icon"><use href="#chev"/></svg></label>
@@ -43,10 +40,10 @@
     {% endif %}
   </div>
 </form>
-{% include 'person_dialog.html' %}
+{% if timeline %}{% include 'person_dialog.html' %}{% endif %}
 {% if q or vote or person or kind %}<div class="summary flex justify-between"><span>找到 {{ page.paginator.count }} {% if timeline %}条动态{% else %}家餐厅{% endif %}</span><a href="/?tab={{ request.GET.tab|urlencode }}&person=">清空筛选</a></div>{% endif %}
 {% if timeline %}
-<div class="waterfall">
+<div class="stream">
 {% for r in page %}{% include 'activity.html' %}{% empty %}<p class="empty">暂无动态</p>{% endfor %}
 </div>
 {% else %}
@@ -56,12 +53,6 @@
   {% endfor %}
 </div>
 {% endif %}
-{% if page.has_other_pages %}
-<nav class="pager flex justify-center items-center gap-4">
-{% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">上一页</a>{% endif %}
-<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
-{% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">下一页</a>{% endif %}
-</nav>
-{% endif %}
+{% include "pager.html" %}
 <a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>
 {% endblock %}

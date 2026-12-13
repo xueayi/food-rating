@@ -1,0 +1,6 @@
+<nav class="tabs sections flex items-center" aria-label="主导航">
+  <a href="/" data-tab="shop" {% if not section and not timeline %}aria-current="page"{% endif %}><svg class="icon"><use href="#store"/></svg>餐厅</a>
+  <a href="/?tab=timeline" data-tab="timeline" {% if timeline %}aria-current="page"{% endif %}><svg class="icon"><use href="#clock"/></svg>动态</a>
+  <a href="{% url 'ranking' %}" {% if section == "ranking" %}aria-current="page"{% endif %}><svg class="icon"><use href="#trophy"/></svg>神农榜</a>
+  <a href="{% url 'insights' %}" {% if section == "insights" %}aria-current="page"{% endif %}><svg class="icon"><use href="#chart"/></svg>数据分析</a>
+</nav>

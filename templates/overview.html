@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if section == 'ranking' %}神农榜{% else %}数据分析{% endif %}{% endblock %}
+{% block content %}
+<section class="hero flex items-center justify-between">
+  <div>{% if section == "ranking" %}
+    <h1>神农榜<span>。</span></h1><p>{{ members|length }} 位饭友<i></i>累计 {{ total }} 条评分</p>
+  {% else %}
+    <h1>数据分析<span>。</span></h1><p>对比口碑、样本量与评分分歧</p>
+  {% endif %}</div>
+  <img src="{% static 'feast.svg' %}" alt="">
+</section>
+<div class="toolbar flex items-center justify-between gap-3">
+  {% include "sections.html" %}
+  {% block controls %}{% endblock %}
+</div>
+{% block report %}{% endblock %}
+{% endblock %}

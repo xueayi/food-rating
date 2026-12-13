@@ -2,9 +2,9 @@
 {% for r in reviews %}
 <article class="panel review">
   <div class="flex items-center gap-2">
-    <span class="avatar">{{ r.user.username|first|upper }}</span>
+    <a class="avatar" href="{% url 'member' r.user_id %}">{{ r.user.username|first|upper }}</a>
     <div class="min-w-0 grow">
-      <b class="block truncate">{{ r.user.username }}</b>
+      <a class="block truncate" href="{% url 'member' r.user_id %}"><b>{{ r.user.username }}</b></a>
       <a class="muted" href="{% if r.dish_id %}/dish/{{ r.dish_id }}/{% else %}/restaurant/{{ r.restaurant_id }}/{% endif %}">{{ r.restaurant }} · {{ r.dish|default:'餐厅整体' }}</a>
     </div>
     {% if r.recommend == True %}<small class="tag up">推荐</small>{% elif r.recommend == False %}<small class="tag down">不推荐</small>{% endif %}
