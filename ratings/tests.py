@@ -7,6 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
@@ -142,6 +143,20 @@ class FoodTests(TestCase):
                         self.assertFalse(im.getexif())
         rotated = compress(upload("JPEG", (100, 60), 6))
         self.assertEqual(Image.open(io.BytesIO(rotated["full"])).size, (60, 100))
+
+    def test_photo_upload_size(self):
+        photo = upload()
+        photo.size = 10 * 1024 * 1024
+        self.assertIn("full", compress(photo))
+        photo.size += 1
+        with self.assertRaisesMessage(ValidationError, "图片过大"):
+            compress(photo)
+
+    def test_high_resolution_photo(self):
+        pair = compress(upload("JPEG", (10000, 5100)))
+        for key, size in [("full", (1600, 816)), ("thumb", (400, 204))]:
+            with Image.open(io.BytesIO(pair[key])) as result:
+                self.assertEqual(result.size, size)
 
     def test_photo_cleanup(self):
         data = {

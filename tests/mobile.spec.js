@@ -151,11 +151,12 @@ test('筛选图标对齐，同名店按类型区分', async({page})=>{
     await page.goto('/');
   }
   await page.click('.fab');
-  await page.fill('[name=restaurant]','同名店 · 周边');
+  await expect(page.locator('.lookup .icon').first()).toBeVisible();
+  await page.getByLabel('选择已有餐厅').selectOption('同名店 · 周边');
   await expect(page.locator('#kinds')).toBeHidden();
   await expect(page.locator('[name=restaurant]')).toHaveValue('同名店');
   await expect(page.locator('#selected-kind')).toHaveText('周边');
-  await page.fill('[name=dish]','春卷');
+  await page.getByLabel('选择已有菜品').selectOption('春卷');
   await expect(page.locator('[name=tags]')).toHaveValue('nearby');
 });
 

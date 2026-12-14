@@ -359,3 +359,12 @@ main:has(.stream) .summary{max-width:710px;margin-inline:auto}
  .intro.verse-hero .tile{width:44px;height:44px}
  .intro.verse-hero .muted{font-size:11px}
 }
+
+.lookup{position:relative}
+.lookup input{padding-right:48px}
+.lookup input::-webkit-calendar-picker-indicator{display:none!important}
+.lookup select,.lookup .icon{position:absolute;right:0;bottom:0;width:46px;height:50px}
+.lookup select{opacity:0}
+.lookup .icon{padding:14px 12px;pointer-events:none;color:#665e56}
+.lookup select[hidden]+.icon{display:none}
+.lookup select:focus-visible+.icon{outline:2px solid var(--accent);border-radius:10px}

@@ -11,15 +11,12 @@ register_heif_opener(thumbnails=False)
 
 
 def compress(upload):
-    if upload.size > 20 * 1024 * 1024:
-        raise ValidationError("单张图片不能超过 20 MB。")
+    if upload.size > 10 * 1024 * 1024:
+        raise ValidationError("图片过大，请选择较小的照片。")
     try:
         with Image.open(upload, formats=["JPEG", "PNG", "WEBP", "HEIF"]) as source:
-            if (
-                source.width * source.height > 50_000_000
-                or getattr(source, "n_frames", 1) != 1
-            ):
-                raise ValidationError("请选择不超过 5000 万像素的静态照片。")
+            if getattr(source, "n_frames", 1) != 1:
+                raise ValidationError("请选择静态照片。")
             source.draft("RGB", (1600, 1600))
             image = ImageOps.exif_transpose(source)
             image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)

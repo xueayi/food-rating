@@ -14,11 +14,16 @@
   <input type="hidden" name="current" value="{{ current.pk|default:'' }}">
   {% for field,errors in form.errors.items %}{{ errors }}{% endfor %}
   {% if not post_mode %}
-  <label class="field">餐厅 <em>*</em>
+  <div class="field lookup"><label for="restaurant">餐厅 <em>*</em>
     <span id="selected-kind" class="tag kind {{ selected_shop.kind }}" {% if not selected_shop %}hidden{% endif %}>{{ selected_shop.get_kind_display }}</span>
+    </label>
     <input type="hidden" name="shop_id" value="{{ form.shop_id.value|default:'' }}">
-    <input required name="restaurant" list="shops" autocomplete="off" value="{{ form.restaurant.value|default:'' }}" placeholder="搜索或输入新餐厅名称" maxlength="180" {% if locked %}readonly{% endif %}>
-  </label>
+    <input required id="restaurant" name="restaurant" list="shops" autocomplete="off" value="{{ form.restaurant.value|default:'' }}" placeholder="搜索或输入新餐厅名称" maxlength="180" {% if locked %}readonly{% endif %}>
+    {% if not locked %}
+    <select hidden aria-label="选择已有餐厅"></select>
+    <svg class="icon" aria-hidden="true"><use href="#chev"/></svg>
+    {% endif %}
+  </div>
   <datalist id="shops">{% for shop in shops %}<option value="{{ shop }}" data-id="{{ shop.pk }}" data-title="{{ shop.title }}" data-kind="{{ shop.kind }}" data-label="{{ shop.get_kind_display }}"></option>{% endfor %}</datalist>
   <fieldset id="kinds" {% if locked or form.restaurant.value %}hidden{% endif %}>
     <legend>店铺类型 <small>新建同名店时，输入店名后选择类型</small></legend>
@@ -26,9 +31,14 @@
     <label class="choice"><input type="radio" name="kind" value="{{ key }}" {% if form.kind.value == key or not form.kind.value and key == "company" %}checked{% endif %}>{{ name }}</label>
     {% endfor %}</div>
   </fieldset>
-  <label class="field">菜品 <small>选填</small>
-    <input name="dish" list="dishes" autocomplete="off" value="{{ form.dish.value|default:'' }}" placeholder="留空则直接给餐厅打分" maxlength="120" {% if locked %}readonly{% endif %}>
-  </label>
+  <div class="field lookup"><label for="dish">菜品 <small>选填</small>
+    </label>
+    <input id="dish" name="dish" list="dishes" autocomplete="off" value="{{ form.dish.value|default:'' }}" placeholder="留空则直接给餐厅打分" maxlength="120" {% if locked %}readonly{% endif %}>
+    {% if not locked %}
+    <select hidden aria-label="选择已有菜品"></select>
+    <svg class="icon" aria-hidden="true"><use href="#chev"/></svg>
+    {% endif %}
+  </div>
   <datalist id="dishes"></datalist>
   <p id="hint" class="muted" role="status"></p>
   <div>
@@ -62,7 +72,6 @@
     <div id="photo-actions" class="flex gap-3 mt-3">
       <label class="choice"><svg class="icon"><use href="#camera"/></svg>添加图片<input type="file" accept="image/*" aria-label="添加图片" multiple class="sr-only"></label>
     </div>
-    <p id="upload-hint" role="status" class="muted"></p>
   </div>
   <fieldset id="icon-options">
     <legend>{% if post_mode %}动态图标{% else %}无图图标{% endif %} <small>选填</small></legend>

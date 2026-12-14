@@ -93,10 +93,26 @@ function loadTarget() {
   sync();
 }
 
+// Keep typing suggestions, with a separate native picker for the full list.
+function populatePicker(input, values) {
+  const menu = input.closest('.lookup').querySelector('select');
+  menu.replaceChildren(new Option(menu.ariaLabel || menu.getAttribute('aria-label'), ''),
+    ...values.map(value => new Option(value, value)));
+  menu.options[0].disabled = true;
+  menu.hidden = !values.length;
+  menu.onchange = () => {
+    input.value = menu.value;
+    menu.selectedIndex = 0;
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+  };
+}
+
 async function refresh() {
   const id = ++serial;
   loading = true; update();
   const name = shopKey();
+  populatePicker(dish, []);
+  $('#dishes').replaceChildren();
   try {
     const matched = shops.some(o => o.dataset.id === name);
     const data = matched ? await (await fetch('/options/?shop_id='+encodeURIComponent(name))).json()
@@ -104,6 +120,7 @@ async function refresh() {
     if (serial !== id) return;
     entries = data.existing;
     $('#dishes').replaceChildren(...data.dishes.map(label => new Option(label,label)));
+    populatePicker(dish, data.dishes);
     loadTarget();
     error.textContent = '';
   } catch {
@@ -113,6 +130,7 @@ async function refresh() {
   }
 }
 if (rating && !editor.dataset.locked) {
+  populatePicker(restaurant, shops.map(option => option.value));
   $('#kinds').onchange=()=>{dish.value=''; refresh();};
   restaurant.oninput = () => {editor.elements.shop_id.value = ''; dish.value = ''; refresh();};
   dish.oninput = () => {if (!loading) loadTarget();};
@@ -120,42 +138,17 @@ if (rating && !editor.dataset.locked) {
 }
 renderPhotos(); sync();
 
-async function resize(file) {
-  if (file.size < 450000 || !window.createImageBitmap) return file;
-  let bmp;
-  try {
-    bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
-    const ratio = Math.min(1, 1920/Math.max(bmp.width,bmp.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bmp.width*ratio));
-    canvas.height = Math.max(1, Math.round(bmp.height*ratio));
-    canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',0.9));
-    return blob && blob.size < file.size ? blob : file;
-  } catch {return file;}
-  finally {bmp?.close();}
-}
-
-picker.onchange = async () => {
+picker.onchange = () => {
   const files = [...picker.files];
   picker.value = '';
   if (images.length + files.length > 3) {error.textContent = '每条最多放 3 张图片。'; return;}
-  error.textContent = ''; busy = true; update();
-  const target = selected;
-  picker.disabled = true;
-  $('#upload-hint').textContent = '正在压缩图片…';
-  try {
-    for (const file of files) {
-      if (file.size > 20*1024*1024) {error.textContent = '单张图片不能超过 20 MB。'; continue;}
-      const compressed = await resize(file);
-      if (target !== selected) break;
-      images.push({file:compressed,url:URL.createObjectURL(compressed)});
-      renderPhotos();
-    }
-  } finally {
-    picker.disabled = false; busy = false; update();
-    $('#upload-hint').textContent = '';
+  if (files.some(file => file.size > 10 * 1024 * 1024)) {
+    error.textContent = '图片过大，请选择较小的照片。';
+    return;
   }
+  error.textContent = '';
+  for (const file of files) images.push({file, url: URL.createObjectURL(file)});
+  renderPhotos();
 };
 
 editor.onsubmit = async e => {
