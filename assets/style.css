@@ -118,6 +118,7 @@ body:has(dialog[open]){overflow:hidden}
 #previews img{width:100%;height:100%;border-radius:12px;object-fit:cover}
 #previews button{position:absolute;right:-5px;top:-5px;width:25px;height:25px;border-radius:100%;color:white;background:#352a25cc}
 .toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:18px;padding:10px 22px;border-radius:30px;background:var(--ink);color:#fff;animation:fade 3s forwards;pointer-events:none}
+.auth .toast{width:max-content;max-width:calc(100% - 24px);text-align:center}
 @keyframes fade{80%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(hover:hover){
  .card:hover{transform:translateY(-3px);box-shadow:0 6px 15px #753c0010;border-color:#e6d4c4}
@@ -287,29 +288,10 @@ main:has(.stream) .summary{max-width:710px;margin-inline:auto}
  .score-pair b{font-size:15px}
 }
 
-/* Native same-origin transitions preserve browser history and form navigation. */
-@keyframes page-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes page-leave{to{opacity:0;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:no-preference){
- :root{--glide:cubic-bezier(.22,.75,.23,1)}
- .top{view-transition-name:masthead}
- .hero img{view-transition-name:feast}
- .fab{view-transition-name:create}
- .toolbar>nav.tabs{view-transition-name:primary-nav}
- .toolbar>nav.tabs [aria-current]{view-transition-name:primary-selection}
- .scope .tabs [aria-current]{view-transition-name:analysis-selection}
- .member-page .tabs [aria-current]{view-transition-name:profile-selection}
- .switch [aria-current]{view-transition-name:editor-selection}
- ::view-transition-group(*){animation-duration:300ms;animation-timing-function:var(--glide)}
- ::view-transition-old(root){animation:page-leave 145ms ease-in both}
- ::view-transition-new(root){animation:page-enter 310ms var(--glide) both}
  .tabs a:active,.fab:active{transform:scale(.97)}
- @supports not (view-transition-name:root){
-   main>section,main>.analysis,main>.stream,main>.cards,main>.form{animation:page-enter 280ms var(--glide) both}
- }
 }
 @media(prefers-reduced-motion:reduce){
- ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
  button,a,select{transition:none}
 }
 .verse-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#fffcf6,#f9edda);border:1px solid #eee0cb;border-radius:21px}
@@ -329,7 +311,6 @@ main:has(.stream) .summary{max-width:710px;margin-inline:auto}
 .intro.verse-hero .critique{padding-right:14%}
 .intro .ink{width:29%;opacity:.58}
 .intro.verse-hero .tile{width:68px;height:68px}
-@media(prefers-reduced-motion:no-preference){.critique p{animation:page-enter .32s var(--glide)}}
 @media(min-width:761px) and (max-width:940px){
  .intro.verse-hero{padding-inline:3%;gap:10px}
  .intro.verse-hero h1{font-size:23px}

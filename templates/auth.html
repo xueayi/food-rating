@@ -3,6 +3,9 @@
 {% block title %}{{ title }}{% endblock %}
 {% block layout %}auth{% endblock %}
 {% block content %}
+{% if form.password and form.errors %}
+  <div class="toast" role="alert">登录失败，请检查用户名和密码</div>
+{% endif %}
 <img class="feast" src="{% static 'feast.svg' %}" alt="">
 <form class="panel form" method="post">
   <h1>{{ title }}</h1>
