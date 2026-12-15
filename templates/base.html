@@ -19,6 +19,8 @@
     {% block search %}{% endblock %}
     {% if user.is_authenticated %}
       <a href="/me/" class="account flex items-center gap-2" aria-label="个人中心"><span class="avatar">{{ user.username|first|upper }}</span><b class="truncate">{{ user.username }}</b></a>
+    {% elif request.session.guest and not form %}
+      <a class="account" href="/login/">游客 · 登录</a>
     {% endif %}
   </div>
 </header>

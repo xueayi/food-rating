@@ -10,7 +10,7 @@ let temp, server;
 test.use({baseURL, viewport:{width:390,height:844},hasTouch:true});
 test.beforeAll(async () => {
   temp=mkdtempSync(join(tmpdir(),'food-test-'));
-  const env={...process.env,DATA_DIR:temp,INVITE_CODE:'friends',HTTPS:'0',SECRET_KEY:'test-local',ALLOWED_HOSTS:'127.0.0.1',DEBUG:'1'};
+  const env={...process.env,DATA_DIR:temp,HTTPS:'0',SECRET_KEY:'test-local',ALLOWED_HOSTS:'127.0.0.1',DEBUG:'1'};
   execFileSync('.venv/bin/python',['manage.py','migrate','--noinput'],{env});
   server=spawn('.venv/bin/python',['manage.py','runserver',address,'--noreload'],{env,stdio:['ignore','ignore','inherit']});
   await expect.poll(async()=>{try{return (await fetch(baseURL+'/login/')).status;}catch{return 0;}},{timeout:12000}).toBe(200);
@@ -26,7 +26,6 @@ async function register(page, name) {
   await page.fill('#id_username',name);
   await page.fill('#id_password1',password);
   await page.fill('#id_password2',password);
-  await page.fill('#id_invite','friends');
   await page.click('.primary');
   await expect(page.locator('.fab')).toBeVisible();
 }

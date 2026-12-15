@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
+from django.contrib.auth.decorators import login_required
 from django.urls import path
 
 from ratings import model_settings, views
@@ -20,6 +21,7 @@ urlpatterns = [
         ),
         name="login",
     ),
+    path("guest/", views.guest, name="guest"),
     path("register/", views.register, name="register"),
     path("logout/", auth.LogoutView.as_view(), name="logout"),
     path(
@@ -41,7 +43,7 @@ urlpatterns = [
     ),
     path("dish/<int:pk>/", views.detail, {"kind": "dish"}, name="dish"),
     path("members/<int:pk>/", views.profile, name="member"),
-    path("me/", views.profile, name="profile"),
+    path("me/", login_required(views.profile), name="profile"),
     path("post/<int:pk>/delete/", views.delete_post, name="delete_post"),
     path("new/", views.edit, name="create"),
     path("edit/<int:pk>/", views.edit, name="edit"),

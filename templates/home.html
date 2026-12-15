@@ -43,10 +43,10 @@
 {% else %}
 <div class="cards grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
   {% for card in page %}{% include 'card.html' %}{% empty %}
-    <div class="empty col-span-full"><h2>{% if q or person or kind %}没有符合条件的评价{% else %}从第一条评价开始{% endif %}</h2><a href="/new/">写一条评价</a></div>
+    <div class="empty col-span-full"><h2>{% if q or person or kind %}没有符合条件的评价{% else %}从第一条评价开始{% endif %}</h2>{% if user.is_authenticated %}<a href="/new/">写一条评价</a>{% else %}<a href="/login/">登录后写评价</a>{% endif %}</div>
   {% endfor %}
 </div>
 {% endif %}
 {% include "pager.html" %}
-<a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>
+{% if user.is_authenticated %}<a class="fab" href="/new/" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>{% endif %}
 {% endblock %}

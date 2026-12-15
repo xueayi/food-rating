@@ -8,7 +8,7 @@
 
 [Docker Hub](https://hub.docker.com/r/xueayis/food-rating) 提供 `linux/amd64` 和 `linux/arm64` 镜像。已有源码的用户可以继续使用[仓库内的 Compose 配置](../README.md#快速开始)。以下是无需克隆项目的独立部署方式。
 
-在新建的空目录中，用有 Docker 权限的普通用户执行以下命令。NAS 图形界面用户也可以手工创建相同的目录和配置，确保密钥和邀请码为独立的随机值。
+在新建的空目录中，用有 Docker 权限的普通用户执行以下命令。NAS 图形界面用户也可以手工创建相同的目录和配置，为每个实例生成独立的随机密钥。
 
 ```sh
 mkdir -p data/backups
@@ -16,9 +16,8 @@ mkdir -p data/backups
   set -euC
   umask 077
   secret=$(openssl rand -hex 48)
-  invite=$(openssl rand -hex 8)
-  printf 'SECRET_KEY=%s\nINVITE_CODE=%s\nALLOWED_HOSTS=localhost,127.0.0.1\nHTTPS=0\nAPP_UID=%s\nAPP_GID=%s\n' \
-    "$secret" "$invite" "$(id -u)" "$(id -g)" > .env
+  printf 'SECRET_KEY=%s\nALLOWED_HOSTS=localhost,127.0.0.1\nHTTPS=0\nAPP_UID=%s\nAPP_GID=%s\n' \
+    "$secret" "$(id -u)" "$(id -g)" > .env
 )
 ```
 
@@ -69,14 +68,13 @@ docker compose ps
 | 名称 | 用途 |
 | --- | --- |
 | `SECRET_KEY` | Django 签名密钥。每个实例生成独立随机值，常规升级时保留 |
-| `INVITE_CODE` | 注册邀请码，区分大小写。显式设置 `INVITE_CODE=` 会开放注册 |
 | `ALLOWED_HOSTS` | 允许访问的主机名，用英文逗号分隔，不带协议、端口或空格。首项用于容器健康检查 |
 | `BIND_IP`、`PORT` | 宿主机监听地址和端口，默认 `127.0.0.1`、`8000` |
 | `APP_UID`、`APP_GID` | 容器运行用户和组，默认均为 `1000`。需能写入数据和备份目录 |
 | `BACKUP_PATH` | 宿主机备份目录，默认 `./data/backups`。可指向单独挂载且可写的 NAS 目录 |
 | `HTTPS` | 反向代理已提供 HTTPS 时设为 `1`，开启 HTTPS 跳转和安全 Cookie |
 
-修改后在项目目录重建容器，让配置生效。轮换邀请码不会影响已有账号。
+修改后在项目目录重建容器，让配置生效。
 
 ```sh
 docker compose up -d --force-recreate --wait
@@ -103,9 +101,9 @@ location / {
 }
 ```
 
-如果反向代理在另一台机器上，将 `BIND_IP` 设为宿主机的内网地址，并限制应用端口仅允许代理访问。图片必须经过应用验证登录状态，避免直接公开 `data/`。建议在入口对登录和注册限流。
+如果反向代理在另一台机器上，将 `BIND_IP` 设为宿主机的内网地址，并限制应用端口仅允许代理访问。大图和缩略图可通过 `/photo/` 链接直接访问。请勿公开整个 `data/` 目录。建议在入口对登录和注册限流。
 
-用浏览器打开 `https://food.example.org/`。访客应进入登录页，完成登录后才能看到评价。发送给朋友的注册链接为 `https://food.example.org/register/`。
+用浏览器打开 `https://food.example.org/`。访客可选择「游客登录」浏览评价、动态、成员主页、神农榜和数据分析。发布内容需要正式账号。通过 `/register/` 注册时填写用户名并两次输入相同的非空密码即可。旧配置中的 `INVITE_CODE` 不再生效。
 
 ### HTTPS 隧道出现循环跳转
 

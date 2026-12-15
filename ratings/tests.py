@@ -1,5 +1,4 @@
 import io
-import secrets
 import sqlite3
 import tempfile
 from datetime import date
@@ -94,24 +93,13 @@ class FoodTests(TestCase):
         self.assertEqual(Rating.objects.get().score, 7)
         self.assertEqual(self.client.get("/admin/").status_code, 302)
         self.client.logout()
-        for url in ["/", "/people/", "/photo/1/full/", "/new/", "/me/", "/options/"]:
+        for url in ["/", "/people/", "/new/", "/me/", "/options/"]:
             self.assertEqual(self.client.get(url).status_code, 302)
 
-    @override_settings(INVITE_CODE="invite")
-    def test_invite(self):
+    def test_registration(self):
         self.client.logout()
-        password = secrets.token_urlsafe(18)
-        payload = {
-            "username": "试用",
-            "password1": password,
-            "password2": password,
-        }
-        self.client.post("/register/", payload)
-        self.assertFalse(User.objects.filter(username="试用").exists())
-        self.assertEqual(
-            self.client.post("/register/", {**payload, "invite": "invite"}).status_code,
-            302,
-        )
+        payload = {"username": "试用", "password1": "1", "password2": "1"}
+        self.assertEqual(self.client.post("/register/", payload).status_code, 302)
         self.assertTrue(
             User.objects.get(username="试用").check_password(payload["password1"])
         )

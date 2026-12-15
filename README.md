@@ -26,7 +26,7 @@
 - **神农榜与个人主页。** 按评分条数查看成员排名，点击成员查看个人均分、评分分布、点评和动态。首页显示综合评分，餐厅与菜品详情仍可按成员查看。
 - **数据分析。** 分别查看餐厅和菜品的评分分布、均分与实力分。实力分采用贝叶斯收缩估计，减少少量极端评分对排名的影响。
 - **一张表单就能记。** 菜品留空评价整家店，填上菜名就给这道菜打分。可以只给分，也可以附上评论和照片。
-- **数据留在自己的服务器。** 一个应用容器，SQLite 存评分，文件目录存图片。默认凭邀请码注册，登录后才能查看记录和配图。
+- **数据留在自己的服务器。** 一个应用容器，SQLite 存评分，文件目录存图片。游客可浏览评价、动态和成员主页，配图链接可直接打开。注册后可评分和发布动态。
 
 ## 快速开始
 
@@ -44,7 +44,7 @@ docker compose exec web python manage.py createsuperuser
 
 打开 [本机首页](http://127.0.0.1:8000/)，用刚创建的管理员账号登录，点右下角的 **＋** 写下第一条评价。
 
-默认仅本机可访问。给朋友使用前，先[配置 HTTPS 和域名](docs/deployment.md#让朋友访问)，再分享注册链接 `/register/` 和 `.env` 里的 `INVITE_CODE`。请勿分享整个 `.env` 文件。
+默认仅本机可访问。给朋友使用前，先[配置 HTTPS 和域名](docs/deployment.md#让朋友访问)，再分享登录页 `/login/` 或注册链接 `/register/`。请勿分享整个 `.env` 文件。
 
 ## 手机上怎么用
 
@@ -87,7 +87,7 @@ docker compose exec web python manage.py createsuperuser
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 在 NAS 上运行、配置域名、修改邀请码 | [部署与配置](docs/deployment.md) |
+| 在 NAS 上运行、配置域名、开放访问 | [部署与配置](docs/deployment.md) |
 | 把已有评分表导入指定账号 | [CSV 和 Excel 导入示例](docs/data.md#导入评分表) |
 | 升级、换机器或从备份恢复 | [备份与恢复](docs/data.md#备份与恢复) |
 | 在本地运行、修改样式、执行测试 | [开发与测试](docs/development.md) |
@@ -96,4 +96,4 @@ docker compose exec web python manage.py createsuperuser
 
 ## 参与改进
 
-欢迎在 [Issues](https://github.com/xueayi/food-rating/issues) 提交问题或建议。报告问题时请附上复现步骤、浏览器和部署方式，截图中请隐去账号、私人评价和邀请码。
+欢迎在 [Issues](https://github.com/xueayi/food-rating/issues) 提交问题或建议。报告问题时请附上复现步骤、浏览器和部署方式，截图中请隐去账号、私人评价和配图。

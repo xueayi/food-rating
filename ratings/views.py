@@ -1,9 +1,12 @@
+from functools import wraps
 from statistics import mean
 
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
@@ -14,16 +17,33 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .catalog import cards, reviews_for, summarize
-from .forms import PostForm, RegisterForm, ReviewForm
+from .forms import PostForm, ReviewForm
 from .images import compress, update_photos
 from .insights import analysis, histogram, leaderboard
 from .models import Dish, Post, Rating, RatingImage, Restaurant
 
 
+@require_POST
+def guest(request):
+    if not request.user.is_authenticated:
+        request.session["guest"] = True
+    return redirect("home")
+
+
+def member_or_guest(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if request.user.is_authenticated or request.session.get("guest"):
+            return view(request, *args, **kwargs)
+        return redirect_to_login(request.get_full_path())
+
+    return wrapped
+
+
 def register(request):
     if request.user.is_authenticated:
         return redirect("home")
-    form = RegisterForm(request.POST if request.method == "POST" else None)
+    form = UserCreationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         login(request, form.save())
         return redirect("home")
@@ -47,7 +67,7 @@ def perspective(request):
     return user
 
 
-@login_required
+@member_or_guest
 def people(request):
     q = request.GET.get("q", "").strip()[:150]
     users = (
@@ -62,18 +82,18 @@ def people(request):
     )
 
 
-@login_required
+@member_or_guest
 def ranking(request):
     return render(request, "ranking.html", {"section": "ranking", **leaderboard()})
 
 
-@login_required
+@member_or_guest
 def insights(request):
     data = analysis(request.GET.get("target") == "dish", request.GET.get("kind", ""))
     return render(request, "insights.html", {"section": "insights", **data})
 
 
-@login_required
+@member_or_guest
 def home(request):
     timeline = request.GET.get("tab") == "timeline"
     q = request.GET.get("q", "").strip()[:160]
@@ -105,7 +125,7 @@ def home(request):
     )
 
 
-@login_required
+@member_or_guest
 def detail(request, pk, kind):
     person = perspective(request)
     is_dish = kind == "dish"
@@ -128,7 +148,7 @@ def detail(request, pk, kind):
     )
 
 
-@login_required
+@member_or_guest
 def profile(request, pk=None):
     member = (
         request.user if pk is None else get_object_or_404(User, pk=pk, is_active=True)
@@ -353,7 +373,6 @@ def delete(request, pk):
     return redirect("profile")
 
 
-@login_required
 def photo(request, pk, size):
     if size not in ("thumb", "full"):
         raise Http404
@@ -366,7 +385,6 @@ def photo(request, pk, size):
     except FileNotFoundError:
         raise Http404
     response["Cache-Control"] = "private, max-age=86400"
-    response["Vary"] = "Cookie"
     return response
 
 

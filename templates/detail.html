@@ -38,5 +38,5 @@
 {% endif %}
 <h2 class="section-title">评价 <small>{{ reviews|length }}</small></h2>
 {% include 'reviews.html' %}
-<a class="fab" href="/new/?{% if card.is_dish %}dish={{ card.target.pk }}{% else %}shop={{ shop.pk }}{% endif %}" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>
+{% if user.is_authenticated %}<a class="fab" href="/new/?{% if card.is_dish %}dish={{ card.target.pk }}{% else %}shop={{ shop.pk }}{% endif %}" aria-label="创建评价"><svg class="icon"><use href="#plus"/></svg></a>{% endif %}
 {% endblock %}

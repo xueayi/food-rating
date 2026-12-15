@@ -1,25 +1,8 @@
 import re
 
 from django import forms
-from django.conf import settings
-from django.contrib.auth.forms import UserCreationForm
-from django.utils.crypto import constant_time_compare
 
 from .models import Rating, Restaurant
-
-
-class RegisterForm(UserCreationForm):
-    invite = forms.CharField(label="邀请码", max_length=128, required=False)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not settings.INVITE_CODE:
-            del self.fields["invite"]
-
-    def clean_invite(self):
-        if not constant_time_compare(self.cleaned_data["invite"], settings.INVITE_CODE):
-            raise forms.ValidationError("邀请码不正确，请联系管理员。")
-        return self.cleaned_data["invite"]
 
 
 class ContentForm(forms.Form):

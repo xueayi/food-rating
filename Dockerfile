@@ -10,5 +10,5 @@ COPY static static
 COPY manage.py start.sh ./
 RUN mkdir -p /app/data /backups /app/staticfiles && chown -R 1000:1000 /app/data /backups /app/staticfiles
 USER 1000:1000
-RUN SECRET_KEY=build-only INVITE_CODE=build-only python manage.py collectstatic --noinput
+RUN SECRET_KEY=build-only python manage.py collectstatic --noinput
 CMD ["sh","start.sh"]
