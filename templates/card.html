@@ -1,7 +1,7 @@
 {% load food %}
 <a class="card flex flex-col" href="{% if card.is_dish %}/dish{% else %}/restaurant{% endif %}/{{ card.target.pk }}/">
   <div class="flex items-center gap-3">
-    {% if card.cover %}<img class="tile" loading="lazy" src="/photo/{{ card.cover.pk }}/thumb/" alt="{{ card.target }}">
+    {% if card.cover %}<img class="tile" loading="lazy" src="/photo/{{ card.cover.pk }}/thumb/?v=2" alt="{{ card.target }}">
     {% else %}<div class="tile t{{ card.color }}"><svg aria-hidden="true"><use href="#{{ card|symbol }}"/></svg></div>{% endif %}
     <div class="min-w-0 grow">
       {% if card.is_dish %}

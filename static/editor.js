@@ -58,7 +58,7 @@ function renderPhotos() {
     const div = document.createElement('div');
     const img = new Image();
     img.alt = '配图 ' + (index + 1);
-    img.src = item.id ? '/photo/' + item.id + '/thumb/' : item.url;
+    img.src = item.id ? '/photo/' + item.id + '/thumb/?v=2' : item.url;
     img.onerror = () => {img.alt = '待转码';};
     const btn = document.createElement('button');
     btn.type = 'button'; btn.textContent = '×'; btn.ariaLabel = '移除图片';

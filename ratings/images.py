@@ -52,7 +52,9 @@ def compress(upload):
         raise ValidationError("图片过大，请选择较小的照片。")
     try:
         with Image.open(upload, formats=["JPEG", "PNG", "WEBP", "HEIF", "GIF"]) as source:
-            if getattr(source, "n_frames", 1) != 1:
+            # MPO and HEIF can contain auxiliary images such as HDR gain maps.
+            # Keep the decoder-selected primary photo unless this is an animation.
+            if source.format in {"GIF", "PNG", "WEBP"} and source.is_animated:
                 return compress_animation(source)
             source.draft("RGB", (1600, 1600))
             image = ImageOps.exif_transpose(source)

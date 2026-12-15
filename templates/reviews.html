@@ -12,7 +12,7 @@
   </div>
   {% include 'tags.html' %}
   {% if r.comment %}<p class="my-3 whitespace-pre-wrap">{{ r.comment }}</p>{% endif %}
-  {% if r.photos.all %}<div class="flex gap-2 my-3">{% for p in r.photos.all %}<button type="button" data-photo="{{ p.pk }}"><img class="tile" loading="lazy" src="/photo/{{ p.pk }}/thumb/" alt="查看配图 {{ forloop.counter }}"></button>{% endfor %}</div>{% endif %}
+  {% if r.photos.all %}<div class="flex gap-2 my-3">{% for p in r.photos.all %}<button type="button" data-photo="{{ p.pk }}"><img class="tile" loading="lazy" src="/photo/{{ p.pk }}/thumb/?v=2" alt="查看配图 {{ forloop.counter }}"></button>{% endfor %}</div>{% endif %}
   <div class="flex items-center gap-4 muted mt-4">
     <time class="grow">{{ r.updated|date:"Y/m/d H:i" }}</time>
     {% if r.user_id == user.pk %}

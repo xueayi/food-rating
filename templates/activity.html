@@ -16,7 +16,7 @@
   {% endif %}
   {% if r.comment %}<p class="whitespace-pre-wrap mt-3">{{ r.comment }}</p>{% endif %}
   {% if r.photos.all %}<div class="photo-grid">{% for photo in r.photos.all %}
-    <button type="button" data-photo="{{ photo.pk }}"><img loading="lazy" src="/photo/{{ photo.pk }}/thumb/" alt="查看第 {{ forloop.counter }} 张配图"></button>
+    <button type="button" data-photo="{{ photo.pk }}"><img loading="lazy" src="/photo/{{ photo.pk }}/thumb/?v=2" alt="查看第 {{ forloop.counter }} 张配图"></button>
   {% endfor %}</div>{% endif %}
   {% include 'tags.html' %}
   {% if r.location %}<p class="muted mt-3">地点 · {{ r.location }}</p>{% endif %}

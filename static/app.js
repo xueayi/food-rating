@@ -7,7 +7,7 @@ document.querySelectorAll('[data-confirm]').forEach(form => {
 });
 document.querySelectorAll('[data-photo]').forEach(button => {
   button.onclick = () => {
-    box.querySelector('img').src = '/photo/' + button.dataset.photo + '/full/';
+    box.querySelector('img').src = '/photo/' + button.dataset.photo + '/full/?v=2';
     box.showModal();
   };
 });

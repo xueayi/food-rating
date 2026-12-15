@@ -11,7 +11,7 @@
 <section class="panel intro{% if not card.is_dish and shop.critique.poem %} verse-hero{% endif %}">
   <div class="shop-summary">
   <div class="shop-heading flex items-center gap-4">
-  {% if card.cover %}<button type="button" data-photo="{{ card.cover.pk }}"><img class="tile" src="/photo/{{ card.cover.pk }}/thumb/" alt="查看封面"></button>{% else %}<div class="tile t{{ card.color }}"><svg aria-hidden="true"><use href="#{{ card|symbol }}"/></svg></div>{% endif %}
+  {% if card.cover %}<button type="button" data-photo="{{ card.cover.pk }}"><img class="tile" src="/photo/{{ card.cover.pk }}/thumb/?v=2" alt="查看封面"></button>{% else %}<div class="tile t{{ card.color }}"><svg aria-hidden="true"><use href="#{{ card|symbol }}"/></svg></div>{% endif %}
   <div class="grow min-w-0"><h1>{% if card.is_dish %}{{ card.target }}{% else %}{{ shop.title }}{% endif %}</h1>
     <p class="muted">{% if card.is_dish %}{{ shop }}{% if card.target.price != None %} · ¥{{ card.target.price }}{% endif %}{% else %}{{ shop.get_kind_display }} · {{ card.dishes|length }} 道菜{% endif %}</p>
   </div>
