@@ -9,7 +9,6 @@ const error = $('#error');
 let images = [...preview.querySelectorAll('[data-id]')].map(el => ({id: Number(el.dataset.id)}));
 let removed = [], entries = {}, serial = 0, loading = false, busy = false;
 const rating = !!restaurant;
-const commentPattern = rating && new RegExp($('#dish-warning').dataset.pattern);
 const submitLabel=submit.textContent;
 const shops = rating ? [...$('#shops').options] : [];
 function shopKey() {
@@ -34,10 +33,6 @@ const update = () => { submit.disabled = loading || busy; };
 
 function sync() {
   if (!rating) return;
-  const suspicious = !current.value && commentPattern.test(dish.value.trim());
-  $('#dish-warning').hidden = !suspicious;
-  $('#move-comment').hidden = !suspicious || loading || Object.hasOwn(entries, '');
-  editor.elements.confirm_dish.required = suspicious;
   $('#tags').hidden=!dish.value.trim();
   slider.value = score.value;
   slider.style.setProperty('--pct', Number(slider.value)*10 + '%');
@@ -47,19 +42,6 @@ function sync() {
     (dish.value.trim() ? '这条评价将计入菜品评分。' : '餐厅评分优先于菜品均分');
 }
 if (rating) {
-$('#move-comment').onclick = () => {
-  if (loading || busy || current.value || Object.hasOwn(entries, '')) return;
-  const text = [comment.value, dish.value.trim()].filter(Boolean).join('\n');
-  if (text.length > comment.maxLength) {
-    error.textContent = '评论过长，请先缩短内容。';
-    return;
-  }
-  comment.value = text;
-  dish.value = '';
-  dish.dispatchEvent(new Event('input', {bubbles:true}));
-  error.textContent = '';
-  comment.focus();
-};
 slider.oninput = () => {score.value = Number(slider.value).toFixed(1); sync();};
 score.oninput = sync;
 editor.querySelectorAll('[data-point]').forEach(btn => btn.onclick = () => {
@@ -96,7 +78,6 @@ function loadTarget() {
   const next = [shopKey(),dish.value.trim()];
   if (selected[0] === next[0] && selected[1] === next[1]) return;
   selected = next;
-  editor.elements.confirm_dish.checked = false;
   const record = Object.hasOwn(entries,next[1]) ? entries[next[1]] : null;
   if (current.value || record?.pk) {
     current.value = record?.pk || '';
@@ -145,7 +126,7 @@ async function refresh() {
   } catch {
     error.textContent = '读取原评价失败，请刷新重试。';
   } finally {
-    if (serial === id) {loading = false; update(); sync();}
+    if (serial === id) {loading = false; update();}
   }
 }
 if (rating && !editor.dataset.locked) {
