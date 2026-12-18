@@ -19,7 +19,7 @@
       <a href="/edit/{{ r.pk }}/">编辑</a>
     {% endif %}
     {% if r.user_id == user.pk or perms.ratings.delete_rating %}
-      <form action="/delete/{{ r.pk }}/" method="post" data-confirm="删除这条评价和配图？">{% csrf_token %}{% if shop %}<input type="hidden" name="back" value="shop">{% endif %}<button>{% if r.user_id != user.pk %}管理员{% endif %}删除</button></form>
+      <form action="/delete/{{ r.pk }}/" method="post" data-confirm="删除这条评价和配图？没有其他评分的菜品或餐厅也可能一并移除。">{% csrf_token %}{% if shop %}<input type="hidden" name="back" value="shop">{% endif %}<button>{% if r.user_id != user.pk %}管理员{% endif %}删除</button></form>
     {% endif %}
   </div>
 </article>

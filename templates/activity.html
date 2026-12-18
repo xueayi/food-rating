@@ -23,7 +23,7 @@
   {% if own and r.restaurant_id %}
     <div class="flex gap-4 muted mt-3">
       <a href="/edit/{{ r.pk }}/">编辑</a>
-      <form action="/delete/{{ r.pk }}/" method="post" data-confirm="删除这条评价和配图？">{% csrf_token %}<button>删除评价</button></form>
+      <form action="/delete/{{ r.pk }}/" method="post" data-confirm="删除这条评价和配图？没有其他评分的菜品或餐厅也可能一并移除。">{% csrf_token %}<button>删除评价</button></form>
     </div>
   {% elif own %}<form method="post" class="muted mt-3" data-confirm="删除这条动态和配图？" action="{% url 'delete_post' r.pk %}">{% csrf_token %}<button>删除动态</button></form>{% endif %}
 </article>

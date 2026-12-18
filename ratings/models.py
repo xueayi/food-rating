@@ -109,6 +109,27 @@ class Rating(models.Model):
             raise ValidationError("菜品不属于这家餐厅。")
 
 
+@receiver(post_delete, sender=Rating)
+def remove_unused_targets(sender, instance, origin, using, **kwargs):
+    # A restaurant or dish cascade already owns its deletion.
+    if getattr(origin, "model", type(origin)) in (Restaurant, Dish):
+        return
+    if instance.dish_id:
+        Dish.objects.using(using).filter(
+            pk=instance.dish_id, ratings__isnull=True, price__isnull=True
+        ).delete()
+    # Preserve independently curated entries and any remaining dishes.
+    Restaurant.objects.using(using).filter(
+        pk=instance.restaurant_id,
+        creator__isnull=False,
+        ratings__isnull=True,
+        dishes__isnull=True,
+        address="",
+        category="",
+        branch="",
+    ).delete()
+
+
 class Post(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     comment = models.TextField(blank=True, max_length=2000)

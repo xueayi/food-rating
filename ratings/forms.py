@@ -26,6 +26,12 @@ class PostForm(ContentForm):
 
 
 class ReviewForm(ContentForm):
+    comment_pattern = (
+        r"(?:^|[，,。！？!?\s])(?:打|给|只能给)?\s*"
+        r"(?:[0-9０-９]+(?:[.．][0-9０-９]+)?|零|负)\s*分(?!钟)"
+        r"|值得给|不推荐|[。！？!?]"
+    )
+    confirm_dish = forms.BooleanField(required=False)
     shop_id = forms.IntegerField(required=False, min_value=1, max_value=2**63 - 1)
     kind = forms.ChoiceField(choices=Restaurant.TYPES, required=False)
     restaurant = forms.CharField(max_length=180, label="餐厅")
@@ -40,6 +46,17 @@ class ReviewForm(ContentForm):
 
     def __init__(self, *args, review=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.review = review
         self.fields["remove"].choices = (
             [(p.pk, str(p.pk)) for p in review.photos.all()] if review else []
         )
+
+    def clean_dish(self):
+        name = self.cleaned_data["dish"]
+        if (
+            not self.review
+            and not self.cleaned_data.get("confirm_dish")
+            and re.search(self.comment_pattern, name)
+        ):
+            raise forms.ValidationError("菜品栏里像是评论，请移到评论栏或确认这是菜名。")
+        return name

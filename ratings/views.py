@@ -369,7 +369,9 @@ def delete(request, pk):
     review.delete()
     messages.success(request, "评价已删除")
     if request.POST.get("back") == "shop":
-        return redirect("restaurant", pk=shop_id)
+        if Restaurant.objects.filter(pk=shop_id).exists():
+            return redirect("restaurant", pk=shop_id)
+        return redirect("home")
     return redirect("profile")
 
 

@@ -31,15 +31,20 @@
     <label class="choice"><input type="radio" name="kind" value="{{ key }}" {% if form.kind.value == key or not form.kind.value and key == "company" %}checked{% endif %}>{{ name }}</label>
     {% endfor %}</div>
   </fieldset>
-  <div class="field lookup"><label for="dish">菜品 <small>选填</small>
+  <div class="field lookup"><label for="dish">菜品 <small>只填菜名，评价整家店请留空</small>
     </label>
-    <input id="dish" name="dish" list="dishes" autocomplete="off" value="{{ form.dish.value|default:'' }}" placeholder="留空则直接给餐厅打分" maxlength="120" {% if locked %}readonly{% endif %}>
+    <input id="dish" name="dish" list="dishes" autocomplete="off" value="{{ form.dish.value|default:'' }}" placeholder="例如：水煮鱼" maxlength="120" {% if locked %}readonly{% endif %}>
     {% if not locked %}
     <select hidden aria-label="选择已有菜品"></select>
     <svg class="icon" aria-hidden="true"><use href="#chev"/></svg>
     {% endif %}
   </div>
   <datalist id="dishes"></datalist>
+  <div id="dish-warning" data-pattern="{{ form.comment_pattern }}" {% if not form.dish.errors %}hidden{% endif %}>
+    <p class="errorlist">这段话像是评论。评价整家店时，请把它写在评论栏。</p>
+    <button type="button" class="accent" id="move-comment" hidden>移到评论，给餐厅打分</button>
+    <label class="block mt-2"><input type="checkbox" name="confirm_dish"> 确认这是菜名</label>
+  </div>
   <p id="hint" class="muted" role="status"></p>
   <div>
     <div class="flex items-center justify-between"><label for="score">评分 <em>*</em></label>
@@ -85,5 +90,5 @@
   <p class="errorlist" role="alert" id="error"></p>
   <button class="primary">{% if post_mode %}发布动态{% else %}保存评价{% endif %}</button>
 </form>
-<script defer src="{% static 'editor.js' %}?v=2"></script>
+<script defer src="{% static 'editor.js' %}?v=3"></script>
 {% endblock %}
